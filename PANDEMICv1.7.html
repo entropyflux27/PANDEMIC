@@ -1,0 +1,1435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b08">
+  <title>PANDEMIC // Outbreak</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #071019;
+      --panel: #0c1822;
+      --panel-2: #101f2a;
+      --line: #203440;
+      --muted: #82939d;
+      --text: #dce8e7;
+      --accent: #61f5c2;
+      --accent-rgb: 97, 245, 194;
+      --accent-soft: #ffb05c;
+      --land: #19313b;
+      --coast: #31505a;
+      --warn: #ffca7a;
+      --danger: #ff7285;
+      --display: "Avenir Next", "Segoe UI", sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    :root[data-theme="ember"] {
+      --bg: #100b08; --panel: #1b120d; --panel-2: #291a11; --line: #49301e;
+      --muted: #ac9380; --text: #f0e2d4; --accent: #ff9a42; --accent-rgb: 255, 154, 66; --accent-soft: #ffd18a;
+      --land: #382719; --coast: #62452d;
+    }
+    :root[data-theme="amethyst"] {
+      --bg: #0c0912; --panel: #17111f; --panel-2: #22182e; --line: #382747;
+      --muted: #a899b8; --text: #e9e0f0; --accent: #c28aff; --accent-rgb: 194, 138, 255; --accent-soft: #e0bfff;
+      --land: #2a2037; --coast: #4a385e;
+    }
+    :root[data-theme="arctic"] {
+      --bg: #071019; --panel: #0c1822; --panel-2: #101f2a; --line: #203440;
+      --muted: #82939d; --text: #dce8e7; --accent: #61f5c2; --accent-rgb: 97, 245, 194; --accent-soft: #b1ffe5;
+      --land: #19313b; --coast: #31505a;
+    }
+    :root[data-theme="crimson"] {
+      --bg: #10090c; --panel: #1c1015; --panel-2: #29151d; --line: #46232f;
+      --muted: #b2949e; --text: #f0e0e5; --accent: #ff6688; --accent-rgb: 255, 102, 136; --accent-soft: #ffadc0;
+      --land: #35202a; --coast: #5a3744;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse at 58% -15%, rgba(var(--accent-rgb), .11), transparent 38rem),
+        linear-gradient(rgba(111, 158, 177, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(111, 158, 177, .035) 1px, transparent 1px),
+        var(--bg);
+      background-size: auto, 32px 32px, 32px 32px, auto;
+      color: var(--text);
+      font: 14px/1.5 var(--display);
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    .shell { width: min(100%, 1680px); padding: clamp(10px, 1.7vw, 24px); margin: auto; }
+    .topbar {
+      height: 62px; display: flex; align-items: center; gap: 20px;
+      border-bottom: 1px solid var(--line); margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 250px; }
+    .brand-mark {
+      width: 35px; height: 35px; display: grid; place-items: center;
+      border: 1px solid rgba(var(--accent-rgb), .55); color: var(--accent);
+      border-radius: 10px; font-size: 19px; box-shadow: 0 0 22px rgba(var(--accent-rgb), .13);
+    }
+    .brand-name { font: 700 15px var(--mono); letter-spacing: .16em; }
+    .brand-sub { color: var(--muted); font: 10px var(--mono); letter-spacing: .1em; }
+    .run-state {
+      display: flex; align-items: center; gap: 9px; color: var(--muted);
+      font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .top-actions { margin-left: auto; display: flex; gap: 8px; }
+    .btn, .icon-btn {
+      border: 1px solid var(--line); background: rgba(15, 30, 40, .78);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; transition: .16s ease;
+    }
+    .btn:hover, .icon-btn:hover { border-color: rgba(var(--accent-rgb), .7); background: var(--panel-2); }
+    .btn.primary { color: #04120f; background: var(--accent); border-color: var(--accent); font-weight: 700; }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; padding: 0; font: 17px var(--mono); }
+    .overview {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .metric {
+      min-height: 82px; padding: 13px 15px; background: linear-gradient(135deg, rgba(18, 35, 46, .96), rgba(11, 23, 32, .9));
+      border: 1px solid var(--line); border-radius: 10px; position: relative; overflow: hidden;
+    }
+    .metric::after { content: ""; position: absolute; right: -24px; top: -34px; width: 90px; height: 90px; border: 1px solid rgba(var(--accent-rgb), .12); transform: rotate(45deg); }
+    .metric-label { font: 10px var(--mono); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+    .metric-value { margin-top: 5px; font: 700 22px var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
+    .metric-value.accent { color: var(--accent); }
+    .metric-note { color: var(--muted); font-size: 10px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(330px, .9fr); gap: 14px; align-items: start; }
+    .panel {
+      background: linear-gradient(160deg, rgba(14, 28, 38, .97), rgba(9, 20, 29, .98));
+      border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, .13);
+    }
+    .panel-head {
+      display: flex; align-items: center; gap: 12px; min-height: 55px;
+      padding: 12px 16px; border-bottom: 1px solid var(--line);
+    }
+    .panel-title { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .13em; }
+    .panel-kicker { color: var(--muted); font: 10px var(--mono); }
+    .spacer { flex: 1; }
+    .map-wrap { position: relative; min-height: 0; padding: clamp(5px, 1vw, 12px) clamp(6px, 1vw, 12px) 0; }
+    .world-map { width: 100%; height: auto; aspect-ratio: 960 / 400; display: block; }
+    .land { fill: var(--land); stroke: var(--coast); stroke-width: .8; stroke-linejoin: round; }
+    .graticule { fill: none; stroke: rgba(150, 177, 182, .12); stroke-width: .8; }
+    .gridline { stroke: rgba(119, 164, 178, .11); stroke-width: .8; }
+    .route { stroke: rgba(var(--accent-rgb), .23); stroke-width: 1; stroke-dasharray: 4 6; }
+    .route.active { stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 5; animation: dash 2.4s linear infinite; }
+    @keyframes dash { to { stroke-dashoffset: -22; } }
+    .node { cursor: pointer; }
+    .node circle.base { fill: #0a161e; stroke: #63808a; stroke-width: 1.5; transition: .2s; }
+    .node .pulse { fill: var(--accent); opacity: 0; }
+    .infection-blobs circle { fill: var(--accent); filter: url(#blobBlur); mix-blend-mode: screen; transition: r .7s ease, opacity .7s ease; }
+    .node.reached circle.base { fill: var(--accent); stroke: var(--accent); }
+    .node.reached .pulse { opacity: .16; animation: pulse 2.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+    .node.selected circle.base { stroke: white; stroke-width: 2.2; }
+    .node:hover circle.base { stroke: white; }
+    .node text { fill: #c1d0d0; font: 9px var(--mono); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: 2.8px; stroke-linejoin: round; }
+    @keyframes pulse { 0% { transform: scale(.7); opacity: .4; } 100% { transform: scale(2.4); opacity: 0; } }
+    .map-legend {
+      position: absolute; left: 21px; bottom: 11px; display: flex; gap: 15px;
+      background: rgba(7, 16, 25, .8); padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px;
+      color: var(--muted); font: 9px var(--mono);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .legend-dot.unreached { background: transparent; border: 1px solid #718a91; }
+    .newsbar {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px;
+      min-height: 50px; margin: 0 0 14px; padding: 8px 12px;
+      background: linear-gradient(90deg, rgba(var(--accent-rgb), .11), rgba(11, 23, 32, .94) 42%);
+      border: 1px solid rgba(var(--accent-rgb), .24); border-radius: 10px;
+    }
+    .news-tag { display: flex; align-items: center; gap: 7px; color: var(--accent); font: 700 9px var(--mono); letter-spacing: .12em; white-space: nowrap; }
+    .news-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .news-viewport { min-width: 0; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+    .news-copy { display: inline-block; min-width: max-content; color: var(--text); font-size: 12px; white-space: nowrap; animation: headlineScroll 19s linear infinite; }
+    .news-copy.medical { color: var(--warn); }
+    .news-viewport:hover .news-copy, .news-viewport:focus-within .news-copy { animation-play-state: paused; }
+    @keyframes headlineScroll { from { transform: translateX(100%); } to { transform: translateX(-100%); } }
+    .metric.deaths .metric-value { color: var(--danger); }
+    .news-actions { display: flex; align-items: center; gap: 8px; }
+    .news-time { color: var(--muted); font: 9px var(--mono); white-space: nowrap; }
+    .news-next { width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+    .news-next:hover { border-color: var(--accent); color: var(--accent); }
+    .map-legend { left: clamp(10px, 1.5vw, 21px); bottom: 10px; flex-wrap: wrap; }
+    .map-footer { display: flex; gap: 12px; padding: 12px 16px 14px; border-top: 1px solid rgba(32, 52, 64, .65); }
+    .region-card {
+      flex: 1; min-width: 0; min-height: 82px; padding: 11px 13px; border: 1px solid var(--line);
+      border-radius: 9px; background: rgba(17, 33, 43, .66);
+    }
+    .region-label { color: var(--muted); font: 9px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .region-name { font-size: 15px; font-weight: 700; margin: 3px 0 1px; }
+    .region-desc { color: var(--muted); font-size: 11px; }
+    .region-chip { color: var(--accent); font: 10px var(--mono); }
+    .side-stack { display: grid; gap: 14px; }
+    .progress-block { padding: 13px 16px 15px; border-bottom: 1px solid var(--line); }
+    .progress-top { display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--muted); margin-bottom: 7px; }
+    .bar { height: 6px; border-radius: 8px; background: #1a2c36; overflow: hidden; }
+    .bar > i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); transition: width .4s; }
+    .bar.response > i { background: linear-gradient(90deg, var(--warn), var(--danger)); }
+    .evolution-open { width: 100%; margin-top: 9px; padding: 7px 10px; text-align: left; font-size: 10px; }
+    .evolution-open span { float: right; font-size: 16px; line-height: 12px; }
+    .shop-list { padding: 5px 10px 10px; max-height: 382px; overflow: auto; }
+    .shop-item {
+      display: grid; grid-template-columns: 39px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+      padding: 11px 7px; border-bottom: 1px solid rgba(32, 52, 64, .55);
+    }
+    .shop-item:last-child { border-bottom: 0; }
+    .shop-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 9px; color: var(--accent); background: rgba(var(--accent-rgb), .09); border: 1px solid rgba(var(--accent-rgb), .19); font-size: 16px; }
+    .shop-name { font-size: 12px; font-weight: 700; }
+    .shop-desc { margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.35; }
+    .shop-buy { min-width: 72px; text-align: center; padding: 7px 8px; font: 10px var(--mono); }
+    .shop-buy:disabled { opacity: .4; cursor: not-allowed; }
+    .owned { color: var(--accent); font: 9px var(--mono); text-align: right; }
+    .lower { display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px; margin-top: 14px; }
+    .events { padding: 3px 16px 11px; max-height: 190px; overflow: auto; }
+    .event { display: grid; grid-template-columns: 52px 7px 1fr; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid rgba(32, 52, 64, .5); font-size: 11px; }
+    .event:last-child { border-bottom: 0; }
+    .event-time { color: var(--muted); font: 9px var(--mono); }
+    .event-mark { width: 6px; height: 6px; margin-top: 5px; border-radius: 50%; background: var(--accent); }
+    .event-mark.warn { background: var(--warn); }
+    .event-mark.alert { background: var(--danger); }
+    .event-text { color: #c6d3d4; }
+    .event-text b { color: var(--text); font-weight: 600; }
+    .intel-body { padding: 14px 16px 15px; }
+    .intel-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(32, 52, 64, .48); font-size: 11px; }
+    .intel-row:last-child { border: 0; }
+    .intel-row span:first-child { color: var(--muted); }
+    .intel-row span:last-child { color: var(--accent); font: 10px var(--mono); }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    .field label { display: block; color: var(--muted); font: 9px var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 5px; }
+    .field input, .field select {
+      width: 100%; padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px;
+      background: #08141c; color: var(--text); outline: none;
+    }
+    .field select { display: none; }
+    .game-select { position: relative; }
+    .game-select-trigger {
+      display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px;
+      background: #08141c; color: var(--text); text-align: left; cursor: pointer;
+    }
+    .game-select-trigger:hover, .game-select.open .game-select-trigger, .game-select-trigger:focus-visible { border-color: var(--accent); outline: none; }
+    .game-select-trigger::after { content: "⌄"; color: var(--accent); font-size: 14px; }
+    .game-select-menu {
+      position: absolute; z-index: 45; top: calc(100% + 5px); right: 0; left: 0; display: none;
+      max-height: 230px; overflow-y: auto; padding: 5px; border: 1px solid rgba(var(--accent-rgb), .45);
+      border-radius: 8px; background: #101d27; box-shadow: 0 14px 35px #000b;
+    }
+    .game-select.open .game-select-menu { display: grid; gap: 3px; }
+    .game-select-option {
+      width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 5px;
+      background: transparent; color: var(--text); text-align: left; cursor: pointer; font-size: 11px;
+    }
+    .game-select-option:hover, .game-select-option[aria-selected="true"] { border-color: rgba(var(--accent-rgb), .3); background: rgba(var(--accent-rgb), .12); color: var(--accent); }
+    .game-select-option:focus-visible { outline: 1px solid var(--accent); }
+    .upgrade-branch { margin-top: 3px; color: var(--accent-soft); font: 8px var(--mono); letter-spacing: .08em; }
+    .upgrade-card.locked { opacity: .68; }
+    .upgrade-card.locked .shop-buy { color: var(--muted); }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    input[type="color"] { height: 37px; padding: 3px; cursor: pointer; }
+    .toolbar { display: flex; gap: 7px; flex-wrap: wrap; }
+    .speed.active { border-color: var(--accent); color: var(--accent); }
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translate(-50%, 20px);
+      opacity: 0; pointer-events: none; z-index: 20; background: #132630; color: var(--text);
+      border: 1px solid var(--accent); border-radius: 9px; padding: 10px 15px;
+      box-shadow: 0 10px 35px #0008; transition: .2s; font-size: 12px;
+    }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(2, 8, 13, .78); backdrop-filter: blur(8px); }
+    .modal { width: min(460px, 100%); background: #0c1822; border: 1px solid rgba(var(--accent-rgb), .45); border-radius: 14px; padding: 24px; box-shadow: 0 25px 90px #000a; }
+    .upgrade-backdrop { position: fixed; inset: 0; z-index: 35; display: none; place-items: center; padding: clamp(8px, 2vw, 24px); background: rgba(2, 8, 13, .86); backdrop-filter: blur(10px); }
+    .upgrade-backdrop.show { display: grid; }
+    .upgrade-window { width: min(1100px, 100%); height: min(780px, 94dvh); display: grid; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; background: var(--panel); border: 1px solid rgba(var(--accent-rgb), .48); border-radius: 16px; box-shadow: 0 28px 100px #000c; }
+    .upgrade-head { display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+    .upgrade-head h2 { margin: 0; font: 700 19px var(--mono); letter-spacing: .08em; }
+    .upgrade-head p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+    .upgrade-wallet { margin-left: auto; color: var(--accent); font: 700 15px var(--mono); white-space: nowrap; }
+    .upgrade-close { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: transparent; cursor: pointer; font-size: 20px; }
+    .upgrade-tabs { display: flex; gap: 7px; padding: 11px 18px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+    .upgrade-tab { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; color: var(--muted); background: transparent; cursor: pointer; font: 10px var(--mono); }
+    .upgrade-tab.active { color: var(--accent); border-color: var(--accent); background: rgba(var(--accent-rgb), .09); }
+    .upgrade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-content: start; padding: 14px; overflow: auto; }
+    .upgrade-card { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 100px; padding: 13px; border: 1px solid var(--line); border-radius: 11px; background: linear-gradient(140deg, rgba(var(--accent-rgb), .06), rgba(7, 16, 25, .6)); }
+    .upgrade-card-icon { width: 42px; height: 42px; display: grid; place-items: center; color: var(--accent); background: rgba(var(--accent-rgb), .1); border: 1px solid rgba(var(--accent-rgb), .23); border-radius: 10px; font-size: 19px; }
+    .upgrade-card h3 { margin: 0; font-size: 13px; }
+    .upgrade-card p { margin: 4px 0; color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .upgrade-level { color: var(--accent); font: 9px var(--mono); }
+    .upgrade-card .shop-buy { min-width: 80px; }
+    .upgrade-card .shop-buy:disabled { opacity: .4; }
+    .upgrade-empty { grid-column: 1 / -1; padding: 28px; color: var(--muted); text-align: center; }
+    .upgrade-backdrop .upgrade-card .shop-buy { margin: 0; width: auto; }
+    .modal h1 { margin: 0 0 8px; font: 700 21px var(--mono); letter-spacing: .06em; }
+    .modal p { color: #a9b9bd; margin: 0 0 17px; font-size: 12px; }
+    .modal .btn { margin-top: 16px; width: 100%; }
+    .notice { margin-top: 15px; color: var(--muted); font: 9px/1.6 var(--mono); }
+    .overlay-end { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; overflow: hidden; padding: 20px; background: radial-gradient(circle at center, rgba(var(--accent-rgb), .13), transparent 34%), rgba(2, 8, 13, .92); backdrop-filter: blur(12px); }
+    .overlay-end.show { display: grid; }
+    .end-card { position: relative; z-index: 1; width: min(600px, 100%); text-align: center; padding: clamp(24px, 5vw, 52px); border-radius: 20px; background: linear-gradient(160deg, var(--panel-2), var(--panel)); border: 1px solid var(--accent); box-shadow: 0 0 100px rgba(var(--accent-rgb), .2); animation: endReveal .85s cubic-bezier(.16,1,.3,1) both; }
+    .end-card h2 { margin: 7px 0 12px; font: 700 clamp(24px, 5vw, 40px) var(--mono); color: var(--accent); letter-spacing: .08em; }
+    .end-card p { max-width: 440px; margin: 0 auto 20px; color: var(--text); font-size: 14px; }
+    .end-emblem { width: 100px; height: 100px; position: relative; display: grid; place-items: center; margin: 0 auto 18px; border: 1px solid rgba(var(--accent-rgb), .75); border-radius: 50%; color: var(--accent); font-size: 42px; animation: emblemPulse 2.4s ease-in-out infinite; }
+    .end-emblem::before, .end-emblem::after { position: absolute; inset: -12px; border: 1px solid rgba(var(--accent-rgb), .42); border-radius: inherit; content: ""; animation: ringPulse 2.4s ease-out infinite; }
+    .end-emblem::after { animation-delay: 1.2s; }
+    .end-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 20px 0; }
+    .end-stat { padding: 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); font: 9px var(--mono); }
+    .end-stat b { display: block; margin-top: 3px; color: var(--text); font-size: 16px; }
+    .end-sweep { position: absolute; inset: 0 auto 0 -35%; width: 28%; opacity: 0; background: linear-gradient(90deg, transparent, rgba(var(--accent-rgb), .18), transparent); transform: skewX(-18deg); pointer-events: none; }
+    .overlay-end.show .end-sweep { animation: cureSweep 1.8s .25s ease-out both; }
+    .overlay-end.cure { background: radial-gradient(circle at center, rgba(var(--accent-rgb), .23), transparent 44%), rgba(2, 8, 13, .94); }
+    .overlay-end.cure .end-emblem { width: 128px; height: 128px; color: var(--warn); border-color: var(--warn); box-shadow: 0 0 50px rgba(var(--accent-rgb), .32); }
+    .overlay-end.cure .end-card { border-color: var(--warn); }
+    .overlay-end.cure .end-card h2 { color: var(--warn); }
+    @keyframes endReveal { from { opacity: 0; transform: translateY(28px) scale(.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes emblemPulse { 50% { box-shadow: 0 0 35px rgba(var(--accent-rgb), .35); transform: scale(1.05); } }
+    @keyframes ringPulse { to { opacity: 0; transform: scale(1.55); } }
+    @keyframes cureSweep { 15% { opacity: 1; } 100% { opacity: 0; left: 130%; } }
+    .mobile-menu { display: none; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: minmax(0, 1.3fr) minmax(290px, .8fr); }
+      .overview { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (min-width: 1000px) and (min-height: 680px) {
+      body { height: 100dvh; overflow: hidden; }
+      .shell {
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: 44px 58px 38px minmax(0, min(58vh, calc(100dvh - 350px))) minmax(132px, 1fr);
+        gap: 7px; padding: 10px clamp(12px, 1.5vw, 22px); overflow: hidden;
+      }
+      .topbar, .overview, .newsbar, .layout, .lower { margin: 0; }
+      .topbar { height: auto; min-height: 0; gap: 14px; }
+      .brand { min-width: 205px; gap: 9px; }
+      .brand-mark { width: 30px; height: 30px; font-size: 16px; }
+      .brand-name { font-size: 13px; }
+      .brand-sub { font-size: 9px; }
+      .top-actions .btn { padding: 6px 9px; font-size: 11px; }
+      .overview { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+      .metric { min-height: 0; padding: 7px 10px; }
+      .metric-label { font-size: 9px; }
+      .metric-value { margin-top: 1px; font-size: 18px; line-height: 1.25; }
+      .metric-note { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+      .newsbar { min-height: 0; padding: 4px 10px; gap: 9px; }
+      .news-copy { font-size: 11px; }
+      .news-next { width: 25px; height: 25px; }
+      .layout { min-height: 0; grid-template-columns: minmax(0, 1.65fr) minmax(310px, .9fr); gap: 10px; align-items: stretch; }
+      .layout { align-self: stretch; }
+      .layout > .panel, .side-stack, .side-stack > .panel { min-height: 0; height: 100%; }
+      .layout > .panel { display: grid; grid-template-rows: 42px minmax(0, 1fr) auto; }
+      .panel-head { min-height: 0; padding: 7px 11px; gap: 8px; }
+      .panel-title { font-size: 10px; }
+      .panel-kicker { font-size: 9px; }
+      .toolbar { gap: 5px; }
+      .toolbar .btn { padding: 5px 8px; font-size: 11px; }
+      .icon-btn { width: 29px; height: 29px; font-size: 14px; }
+      .map-wrap { display: grid; place-items: center; padding: 3px 8px; overflow: hidden; }
+      .world-map { width: 100%; height: auto; max-height: 100%; }
+      .map-legend { left: 13px; bottom: 7px; gap: 9px; padding: 5px 7px; font-size: 8px; }
+      .map-footer { gap: 7px; padding: 7px 9px; }
+      .region-card { min-height: 58px; padding: 6px 8px; }
+      .region-label { font-size: 8px; }
+      .region-name { margin: 1px 0; font-size: 12px; }
+      .region-desc { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+      .side-stack { display: block; }
+      .side-stack > .panel { display: grid; grid-template-rows: 42px auto minmax(0, 1fr); }
+      .progress-block { padding: 7px 11px; }
+      .progress-top { margin-bottom: 4px; font-size: 9px; }
+      .progress-top[style] { margin-top: 7px !important; }
+      .bar { height: 5px; }
+      .shop-list { min-height: 0; max-height: none; overflow: auto; padding: 2px 8px 5px; }
+      .shop-item { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 7px; padding: 4px 3px; }
+      .shop-icon { width: 26px; height: 26px; border-radius: 7px; font-size: 13px; }
+      .shop-name { font-size: 10px; }
+      .shop-desc { overflow: hidden; font-size: 9px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+      .shop-buy { min-width: 60px; padding: 5px; font-size: 9px; }
+      .lower { min-height: 0; grid-template-columns: 1.2fr .8fr; gap: 10px; }
+      .lower > .panel { min-height: 0; }
+      .lower .panel-head { min-height: 35px; }
+      .events { max-height: 94px; overflow: auto; padding: 0 10px 4px; }
+      .event { grid-template-columns: 36px 6px 1fr; gap: 7px; padding: 4px 0; font-size: 9px; }
+      .event-time { font-size: 8px; }
+      .intel-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; padding: 2px 10px; }
+      .intel-row { padding: 3px 0; font-size: 9px; }
+      .intel-row span:last-child { font-size: 8px; }
+    }
+    @media (min-width: 1000px) and (max-height: 780px) {
+      .shell {
+        grid-template-rows: 40px 52px 34px minmax(0, min(58vh, calc(100dvh - 320px))) minmax(112px, 1fr);
+        gap: 5px; padding-block: 6px;
+      }
+      .layout > .panel { grid-template-rows: 38px minmax(0, 1fr) auto; }
+      .lower .panel-head { min-height: 30px; }
+      .events { max-height: 78px; }
+      .intel-row { padding-block: 2px; }
+    }
+    @media (min-width: 1000px) and (max-height: 679px) {
+      body { height: 100dvh; overflow: hidden; }
+      .shell {
+        height: 100dvh; display: grid; overflow: hidden;
+        grid-template-rows: 36px 46px 32px minmax(0, calc(100dvh - 280px)) minmax(90px, 1fr);
+        gap: 4px; padding: 5px 12px;
+      }
+      .overview { gap: 5px; }
+      .metric { padding: 4px 8px; }
+      .newsbar { padding-block: 2px; }
+      .lower .panel-head { min-height: 27px; padding-block: 4px; }
+      .intel-body { padding-block: 0; }
+      .intel-row { padding-block: 1px; }
+    }
+    @media (max-width: 740px) {
+      .shell { padding: 6px 8px 8px; }
+      .topbar { height: auto; min-height: 44px; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+      .brand { min-width: auto; }
+      .brand-sub, .run-state { display: none; }
+      .top-actions { margin-left: auto; }
+      .top-actions .btn { padding: 5px 7px; font-size: 10px; }
+      .overview { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+      .overview { margin-bottom: 6px; }
+      .metric { grid-column: auto; min-height: 54px; padding: 5px; }
+      .metric-label { overflow: hidden; font-size: 8px; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
+      .metric-value { margin-top: 0; font-size: 15px; }
+      .metric-note { display: none; }
+      .newsbar { min-height: 44px; margin-bottom: 6px; padding: 6px 8px; }
+      .layout, .lower { grid-template-columns: 1fr; }
+      .layout { gap: 6px; }
+      .lower { margin-top: 6px; }
+      .panel-head { min-height: 41px; padding: 7px 9px; }
+      .world-map { width: 100%; height: clamp(128px, 34vw, 145px); aspect-ratio: auto; }
+      .layout > .panel .panel-kicker { display: none; }
+      .toolbar .icon-btn { width: 30px; height: 30px; }
+      .map-legend { bottom: 4px; left: 5px; gap: 6px; padding: 4px 5px; font-size: 7px; }
+      .map-footer { gap: 5px; padding: 5px; }
+      .region-card { min-height: 44px; padding: 5px; }
+      .region-desc { display: none; }
+      .region-name { font-size: 11px; }
+      .side-stack > .panel-head { min-height: 41px; }
+      .progress-block { padding: 6px 9px; }
+      .progress-top { margin-bottom: 4px; font-size: 9px; }
+      .progress-top[style] { margin-top: 6px !important; }
+      .bar { height: 5px; }
+      .world-map { min-height: 0; }
+      .shop-list { max-height: 130px; overflow: auto; padding: 2px 7px 4px; }
+      .shop-item { grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; padding: 4px 3px; }
+      .shop-icon { width: 24px; height: 24px; font-size: 12px; }
+      .shop-name { font-size: 10px; }
+      .shop-desc { overflow: hidden; font-size: 8px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
+      .shop-buy { min-width: 56px; padding: 4px; font-size: 8px; }
+      .newsbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 8px; }
+      .news-tag { font-size: 8px; letter-spacing: .06em; }
+      .news-copy { font-size: 10px; }
+      .news-time { display: none; }
+      .world-map .node text { display: none; }
+      .map-footer { flex-direction: row; }
+      .region-card { min-width: 0; }
+      .lower > .panel { min-width: 0; }
+      .lower { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .lower .panel-head { min-height: 34px; gap: 5px; padding: 5px 7px; }
+      .lower .panel-kicker { display: none; }
+      .events { max-height: 64px; padding: 0 7px 4px; }
+      .event { grid-template-columns: 25px 5px minmax(0, 1fr); gap: 4px; padding: 3px 0; font-size: 8px; }
+      .event-time { font-size: 7px; }
+      .intel-body { padding: 2px 7px; }
+      .intel-row { padding: 2px 0; font-size: 8px; }
+      .intel-row span:last-child { font-size: 8px; }
+      .upgrade-backdrop { padding: 8px; }
+      .upgrade-window { height: min(760px, 96dvh); }
+      .upgrade-head { gap: 8px; padding: 12px; }
+      .upgrade-head h2 { font-size: 15px; }
+      .upgrade-head p { max-width: 180px; font-size: 9px; }
+      .upgrade-wallet { font-size: 12px; }
+      .upgrade-tabs { padding: 8px; }
+      .upgrade-tab { padding: 6px 9px; font-size: 9px; }
+      .upgrade-grid { grid-template-columns: 1fr; gap: 7px; padding: 8px; }
+      .upgrade-card { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; min-height: 78px; padding: 8px; }
+      .upgrade-card-icon { width: 32px; height: 32px; font-size: 16px; }
+      .upgrade-card h3 { font-size: 11px; }
+      .upgrade-card p { margin: 2px 0; font-size: 9px; }
+      .upgrade-card .shop-buy { min-width: 62px; padding: 6px 4px; font-size: 9px; }
+      .end-card { padding: 26px 18px; }
+      .end-emblem { width: 78px; height: 78px; font-size: 32px; }
+      .end-stats { gap: 5px; }
+      .end-stat { padding: 8px 4px; font-size: 8px; }
+      .end-stat b { font-size: 13px; }
+    }
+    @media (max-width: 420px) {
+      .overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .metric { min-width: 0; }
+      .topbar { gap: 8px; }
+      .brand { gap: 8px; }
+      .brand-name { font-size: 13px; }
+      .top-actions { gap: 5px; }
+      .top-actions .btn { padding: 6px 7px; font-size: 10px; }
+      .toolbar { gap: 4px; }
+      .toolbar .btn { padding: 5px 7px; }
+      .panel-head { padding: 7px 8px; }
+      .panel-kicker { max-width: 150px; }
+      .metric { padding: 6px 4px; }
+      .metric-note { font-size: 9px; line-height: 1.2; }
+      .newsbar { grid-template-columns: 1fr auto; }
+      .news-tag { grid-column: 1; }
+      .news-viewport { grid-column: 1; grid-row: 2; }
+      .news-actions { grid-column: 2; grid-row: 1 / span 2; }
+      .map-footer { gap: 6px; padding: 8px; }
+      .region-card { padding: 8px; }
+      .region-name { font-size: 12px; }
+      .region-desc { font-size: 10px; }
+      .end-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">✳</div>
+        <div><div class="brand-name">PANDEMIC</div><div class="brand-sub">OUTBREAK STRATEGY</div></div>
+      </div>
+      <div class="run-state"><span class="live-dot" id="liveDot"></span><span id="runLabel">Paused</span></div>
+      <div class="top-actions">
+        <button class="btn" id="settingsBtn">Customize</button>
+        <button class="btn" id="saveBtn">Save</button>
+        <button class="btn" id="resetBtn">New run</button>
+      </div>
+    </header>
+
+    <section class="overview" aria-label="Outbreak overview">
+      <div class="metric"><div class="metric-label">People reached</div><div class="metric-value accent" id="reachValue">0%</div><div class="metric-note" id="reachNote">0 of 14 regions</div></div>
+      <div class="metric"><div class="metric-label">DNA points</div><div class="metric-value" id="pointsValue">12</div><div class="metric-note">Spend on new traits</div></div>
+      <div class="metric"><div class="metric-label">Response</div><div class="metric-value" id="responseValue">4%</div><div class="metric-note">Global research effort</div></div>
+      <div class="metric"><div class="metric-label">Awareness</div><div class="metric-value" id="attentionValue">3%</div><div class="metric-note">How much the world has noticed</div></div>
+      <div class="metric"><div class="metric-label">Estimated cases</div><div class="metric-value" id="caseValue">0</div><div class="metric-note">Fictional simulation estimate</div></div>
+      <div class="metric deaths"><div class="metric-label">Fatalities</div><div class="metric-value" id="deathValue">0</div></div>
+      <div class="metric"><div class="metric-label">Day</div><div class="metric-value" id="cycleValue">01</div><div class="metric-note" id="cycleNote">Day 1 · First reports</div></div>
+    </section>
+
+    <section class="newsbar" aria-label="Simulated world news">
+      <div class="news-tag"><i></i> WORLD DESK · SIMULATED</div>
+      <div class="news-viewport" aria-label="Scrolling simulated headline"><span class="news-copy" id="headline" aria-live="polite">Global health teams are monitoring the first reports.</span></div>
+      <div class="news-actions"><span class="news-time" id="headlineTime">DAY 01</span><button class="news-next" id="nextHeadline" aria-label="Next headline" title="Next headline">›</button></div>
+    </section>
+
+    <main class="layout">
+      <section class="panel">
+        <div class="panel-head">
+          <div><div class="panel-title">World map</div><div class="panel-kicker">Click a region for details</div></div>
+          <span class="spacer"></span>
+          <div class="toolbar">
+            <button class="icon-btn" id="pauseBtn" aria-label="Start outbreak" title="Start / pause">▶</button>
+            <button class="btn speed active" data-speed="1">1×</button>
+            <button class="btn speed" data-speed="2">2×</button>
+            <button class="btn zoom-control" id="zoomOutBtn" aria-label="Zoom out" title="Zoom out">−</button>
+            <button class="btn zoom-control" id="zoomResetBtn" aria-label="Reset map zoom" title="Reset zoom">100%</button>
+            <button class="btn zoom-control" id="zoomInBtn" aria-label="Zoom in" title="Zoom in">+</button>
+          </div>
+        </div>
+        <div class="map-wrap">
+          <svg class="world-map" viewBox="0 0 960 400" role="img" aria-label="World map with simplified country borders and regional travel routes" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <pattern id="mapGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+                <path d="M40 0H0V40" fill="none" stroke="#1b303a" stroke-width=".7"/>
+              </pattern>
+              <radialGradient id="mapGlow"><stop stop-color="var(--accent)" stop-opacity=".12"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></radialGradient>
+              <filter id="blobBlur" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
+            </defs>
+              <rect width="960" height="400" fill="url(#mapGrid)"/>
+              <ellipse cx="485" cy="205" rx="425" ry="175" fill="url(#mapGlow)"/>
+              <g class="graticule">
+                <path d="M120 18V375M240 18V375M360 18V375M480 18V375M600 18V375M720 18V375M840 18V375"/>
+                <path d="M28 80H932M28 140H932M28 200H932M28 260H932M28 320H932"/>
+              </g>
+              <path id="landMasses" class="land" fill-rule="evenodd" d="M930,258 930,259 928,260 927,261 930,258Z M925,262 926,261 927,262 926,263 925,264 923,263 923,262 924,261 925,262Z M565,220 578,230 578,239 581,244 579,245 566,247 566,243 565,242 564,242 557,239 557,239 555,236 554,234 554,233 554,232 553,229 557,226 556,221 557,221 560,221 565,220Z M458,149 458,149 458,150 458,153 450,153 448,165 438,165 437,166 437,164 437,164 443,164 452,151 458,149Z M173,96 161,91 160,89 160,87 157,86 157,84 154,82 155,78 141,69 139,69 136,71 128,67 128,53 128,44 139,46 160,42 161,42 166,44 169,43 169,45 192,46 195,47 192,48 196,49 203,48 205,48 208,50 211,48 208,47 210,46 213,46 215,46 226,49 236,47 240,47 240,50 241,48 243,48 244,45 242,44 239,43 239,40 242,38 245,39 248,40 251,43 249,44 254,44 254,47 257,45 260,46 259,48 262,50 264,48 266,46 266,43 270,43 273,44 277,45 277,50 272,52 268,52 266,52 265,53 262,55 262,56 259,58 255,58 253,59 244,66 243,68 243,71 247,71 248,73 249,75 274,80 274,82 275,85 276,88 280,90 282,89 283,87 282,83 280,81 284,80 287,78 289,77 288,75 287,73 284,71 287,68 286,66 285,62 295,62 306,65 306,67 307,71 309,71 311,72 314,71 317,68 319,67 320,69 324,73 327,76 326,77 337,81 341,88 330,92 314,92 302,101 317,95 320,96 317,98 318,101 319,102 322,104 326,103 329,100 329,102 330,103 317,109 315,109 315,107 319,105 315,105 312,105 311,104 311,100 309,100 308,100 307,99 301,105 297,105 293,105 274,114 273,114 272,113 272,113 275,109 274,107 274,105 259,97 251,98 243,95 173,96Z M270,62 272,61 275,61 270,62Z M281,36 278,35 278,34 289,36 281,36Z M279,63 280,62 281,62 282,63 279,63Z M246,31 245,32 241,31 238,31 239,30 243,29 245,30 246,31Z M245,24 244,24 240,24 239,23 244,23 246,24 245,24Z M238,21 241,22 240,23 237,23 235,23 234,22 233,21 237,21 238,21Z M260,32 256,32 249,31 248,30 248,28 245,27 240,27 237,26 277,29 280,30 280,31 260,32Z M202,23 205,23 205,24 200,24 196,24 198,23 202,23Z M203,21 206,21 203,22 199,22 199,22 201,21 203,21Z M341,90 340,91 338,93 346,95 347,101 346,101 345,101 345,99 344,99 341,101 332,99 337,91 341,90Z M270,55 280,59 262,59 264,58 264,56 265,54 270,55Z M283,37 308,42 310,43 313,45 308,46 325,51 325,53 320,56 317,54 313,52 310,52 318,60 317,61 314,61 308,59 312,61 314,62 315,63 308,62 293,56 293,57 286,57 284,57 285,55 290,55 295,54 294,53 295,52 298,50 298,49 297,48 283,43 258,42 256,41 259,40 255,40 254,37 256,35 259,34 265,33 264,35 266,37 268,35 274,34 278,36 278,38 283,37Z M244,33 249,33 254,33 241,38 240,36 240,34 241,33 244,33Z M173,28 190,24 189,26 187,27 173,28Z M148,83 151,83 150,86 152,88 147,84 147,83 147,83 148,83Z M216,20 231,23 227,23 223,22 217,22 219,21 216,21 216,20Z M171,97 159,91 162,92 163,92 166,92 171,97Z M176,32 191,34 172,41 171,40 165,38 166,37 168,35 170,34 168,32 176,32Z M210,28 213,28 215,28 216,29 214,30 206,31 199,32 196,32 195,31 201,30 189,30 186,30 189,28 191,27 199,28 203,29 207,29 204,27 206,26 209,26 209,27 210,28Z M214,35 227,44 223,44 225,45 224,46 197,47 187,43 199,42 194,42 189,42 185,42 184,41 190,40 186,40 181,39 184,37 185,36 192,35 205,36 207,36 210,39 211,38 209,35 211,35 214,35Z M229,36 226,35 229,33 232,34 237,34 237,34 235,36 239,37 238,39 234,40 232,40 230,39 224,37 224,36 229,36Z M214,34 217,34 219,34 217,36 213,34 214,34Z M234,26 236,27 236,29 235,30 224,29 224,27 234,26Z M240,16 249,15 265,20 248,22 245,21 245,20 247,20 243,20 240,19 238,18 240,16Z M251,13 282,10 325,11 302,19 297,19 295,19 288,20 291,20 289,20 292,22 279,28 256,27 256,26 261,25 259,23 261,23 268,24 264,23 260,22 262,21 267,21 267,20 264,19 263,17 270,17 271,18 275,17 270,17 261,17 251,13Z M292,49 290,50 288,50 287,49 288,48 290,47 292,48 292,49 292,49Z M239,44 241,45 239,46 236,45 234,46 231,44 233,44 234,43 237,43 239,44 239,44Z M319,93 325,95 324,95 321,94 319,93Z M320,100 321,102 323,102 325,102 324,103 323,103 320,102 319,101 320,100Z M173,96 243,95 251,98 259,97 274,105 273,114 293,105 297,105 301,105 307,99 308,100 309,100 311,100 311,104 312,105 313,106 310,107 307,108 305,109 303,110 303,111 303,112 305,114 296,116 299,115 300,116 297,116 295,116 295,116 293,121 293,120 292,120 291,119 292,121 292,121 292,122 292,123 290,125 289,120 289,121 289,123 288,122 291,129 277,139 279,155 276,153 271,143 264,142 256,143 256,145 243,144 241,146 239,147 237,148 236,153 234,153 232,152 228,145 220,145 214,139 202,140 197,138 193,137 193,136 190,136 187,137 178,131 169,117 170,104 170,101 169,99 168,98 169,97 172,98 174,100 174,100 174,98 173,96Z M91,168 92,168 92,168 93,169 91,171 91,168Z M90,166 88,166 88,165 89,166 90,166Z M64,67 66,67 66,68 65,69 63,68 61,67 64,67Z M97,73 99,73 100,74 97,75 95,76 94,76 93,74 96,73 97,73Z M128,44 128,44 128,53 128,67 136,71 139,69 141,69 155,78 154,81 145,73 130,69 112,66 101,70 103,65 84,78 68,82 83,75 87,71 75,71 75,70 75,69 74,68 70,69 68,67 67,67 67,65 65,64 66,63 78,59 78,57 76,57 78,56 68,57 64,56 63,55 60,54 63,53 69,52 71,52 71,53 76,53 63,47 64,46 89,40 128,44Z M698,95 693,100 688,100 686,104 685,105 680,106 682,110 680,111 681,112 666,110 664,110 664,112 660,111 658,111 652,116 651,116 650,115 647,115 642,109 638,109 635,109 626,104 620,106 620,115 619,115 617,113 615,112 612,113 611,114 606,106 613,105 613,102 613,101 603,102 596,97 598,95 597,95 599,92 601,93 602,91 607,89 611,89 616,90 619,91 633,91 634,90 630,88 632,87 632,86 634,86 632,84 634,83 653,80 664,84 666,84 672,82 671,83 675,84 680,91 681,90 685,91 688,90 698,95Z M620,115 620,106 626,104 635,109 638,109 642,109 647,115 650,115 651,116 657,112 658,113 656,114 658,115 660,115 663,116 659,118 653,116 653,118 651,119 649,119 650,125 627,111 620,115Z M833,225 849,233 850,235 847,235 848,236 857,244 850,243 842,237 837,241 835,241 833,241 833,233 833,225Z M862,227 863,228 863,229 862,230 857,225 862,227Z M858,233 851,232 857,232 860,228 858,233Z M833,225 833,233 833,241 824,239 825,237 827,236 826,234 825,231 820,229 818,229 814,227 813,228 812,228 812,227 812,226 810,225 813,224 814,224 814,224 806,220 810,220 811,219 815,220 815,221 816,225 819,226 821,224 824,222 833,225Z M792,240 789,244 789,243 790,241 792,240Z M816,235 815,233 816,232 816,232 817,232 817,234 816,235Z M775,208 773,210 775,212 775,213 777,216 775,216 770,228 756,225 752,217 753,215 754,213 755,215 756,216 765,215 770,207 773,207 775,208Z M803,225 806,226 807,228 800,226 800,225 803,225Z M797,227 795,227 795,226 798,226 798,227 797,227Z M800,213 800,214 801,214 802,215 800,220 800,213Z M787,216 790,216 793,214 793,214 791,217 789,217 787,217 783,217 780,217 780,219 782,222 784,220 788,220 784,223 788,231 784,229 784,228 782,227 782,225 779,232 777,225 778,223 778,221 780,218 780,217 782,215 784,215 787,216Z M783,239 785,239 787,238 787,240 783,240 780,240 780,239 782,239 783,239Z M776,239 777,239 778,240 775,240 773,241 772,241 776,239Z M751,234 769,239 743,235 745,233 748,233 750,234 751,234Z M741,221 745,226 745,229 745,233 742,233 740,231 736,229 718,204 720,204 724,205 741,221Z M308,350 317,355 308,355 308,350Z M336,294 334,304 338,310 336,313 332,315 327,315 324,315 323,321 321,321 318,320 317,321 318,323 319,324 321,323 321,324 319,325 317,327 317,329 316,331 314,331 312,332 311,334 314,336 316,336 307,345 308,347 310,349 309,349 306,348 300,348 296,341 302,330 300,324 305,303 305,301 305,301 304,296 309,285 309,284 309,283 309,279 314,273 318,273 319,275 320,273 323,273 336,281 336,282 333,286 336,286 339,287 341,286 343,285 343,282 345,282 346,283 346,285 336,294Z M308,350 308,355 311,355 313,355 312,356 310,357 293,350 295,351 299,352 302,353 308,350Z M306,262 310,275 312,275 313,275 312,278 309,279 309,283 309,284 309,285 304,296 305,301 305,301 305,303 300,324 302,330 296,341 300,348 306,348 309,349 301,353 293,349 291,340 292,337 295,335 291,335 293,332 294,328 297,329 298,324 297,323 296,326 294,326 296,311 301,299 304,264 305,263 306,262Z M553,229 557,239 552,239 551,247 552,248 553,249 554,248 554,251 548,247 535,246 534,236 524,238 521,233 510,232 520,227 529,205 536,208 544,205 554,206 558,212 555,217 553,229Z M584,222 582,220 582,211 585,208 585,207 587,207 589,206 592,205 599,198 601,196 602,194 602,189 608,188 601,205 584,222Z M578,230 565,220 568,213 566,210 566,209 565,207 567,206 568,204 575,209 585,208 582,211 582,220 584,222 578,230Z M541,197 535,187 538,179 540,179 540,169 540,168 542,168 542,163 553,163 562,163 572,163 574,171 575,172 576,173 575,174 573,175 572,176 565,196 562,187 558,193 547,194 543,192 540,196 541,197Z M540,169 540,179 538,179 535,187 537,190 525,198 518,199 515,194 519,193 514,182 515,179 518,176 518,173 519,168 520,167 517,161 520,159 530,164 540,169Z M301,169 301,173 294,172 299,171 297,168 299,168 301,169Z M301,173 301,168 309,171 301,173Z M927,40 930,39 930,41 927,41 927,40Z M603,102 602,103 599,104 597,106 599,109 599,111 601,113 601,113 600,114 600,115 572,105 578,100 578,100 576,100 576,99 577,98 579,98 580,94 568,92 564,87 559,88 559,86 558,85 559,85 561,85 562,85 557,79 550,78 550,76 549,75 548,74 553,68 550,67 550,67 556,64 558,62 559,61 555,59 556,57 554,56 556,53 553,51 555,49 551,47 551,45 560,43 583,49 583,51 580,52 576,53 565,51 563,51 567,53 567,54 567,57 571,58 573,58 573,57 571,56 573,55 579,57 581,56 579,54 585,52 588,52 590,53 591,51 589,50 590,48 589,47 596,47 597,49 594,49 594,50 596,51 614,46 616,46 614,47 630,47 633,46 630,44 631,43 639,44 642,45 651,48 653,46 650,45 650,45 647,44 648,43 647,41 647,40 651,38 653,36 655,35 661,36 662,37 660,39 664,47 663,49 658,52 661,53 668,49 666,47 667,46 665,45 664,44 666,41 663,39 667,38 667,36 671,40 670,38 674,37 679,37 684,39 682,37 681,34 686,33 692,33 697,33 695,32 698,30 732,27 733,26 735,25 741,24 748,27 765,28 754,33 788,36 788,34 793,34 797,34 808,41 811,38 830,39 828,37 831,36 854,37 856,39 862,41 873,40 877,41 880,42 879,44 882,44 900,44 904,46 907,45 905,44 906,43 930,46 930,56 930,56 927,57 924,56 928,62 923,62 916,64 914,64 910,66 907,67 906,68 902,67 889,68 888,70 885,72 885,73 888,74 885,81 872,90 871,89 870,85 869,80 870,76 889,65 891,62 888,62 887,64 880,67 878,64 872,64 866,69 868,70 835,70 827,75 818,81 830,83 833,85 830,97 817,110 807,112 808,106 810,105 813,105 818,97 813,98 811,99 807,99 806,96 803,94 799,94 795,86 793,85 789,84 786,84 783,85 780,86 782,87 782,88 775,94 766,92 751,95 727,88 725,90 726,92 723,94 711,91 698,95 688,90 685,91 681,90 680,91 675,84 671,83 672,82 666,84 664,84 653,80 634,83 632,84 634,86 632,86 632,87 630,88 634,90 633,91 619,91 616,90 611,89 607,89 602,91 601,93 599,92 597,95 598,95 596,97 603,102Z M714,15 720,15 725,16 730,19 730,21 724,21 708,17 714,15Z M737,20 743,21 743,22 729,23 733,20 735,20 737,20Z M827,28 834,28 843,29 841,31 832,31 827,31 822,30 824,28 827,28Z M851,30 857,30 854,31 850,31 845,30 846,29 851,30Z M830,35 839,35 835,35 830,35 830,35Z M537,82 532,82 529,82 530,81 533,80 537,82Z M614,34 633,27 652,27 626,32 622,35 619,37 619,39 624,41 609,39 616,34 614,34Z M837,84 842,96 838,95 836,98 839,101 839,103 837,101 835,103 834,85 837,84 836,82 837,82 837,84Z M43,50 42,52 44,52 44,50 50,51 55,53 53,54 49,54 49,57 48,57 33,53 30,53 31,54 30,56 30,46 36,47 43,50Z M33,41 30,41 30,39 30,39 32,39 36,40 36,40 33,41Z M564,103 571,104 571,105 568,106 565,107 563,107 564,105 561,105 562,104 564,103 564,103Z M283,151 284,151 285,151 285,152 283,152 283,151Z M286,150 288,152 287,153 286,150Z M285,155 285,155 286,157 286,159 285,155Z M518,19 534,21 520,26 506,19 513,18 514,19 518,19Z M558,44 553,45 551,45 553,44 549,43 545,43 544,45 542,46 539,46 536,46 533,45 525,47 514,58 511,58 511,68 509,69 508,71 506,69 501,72 498,73 494,72 493,69 492,63 528,43 550,40 558,42 555,43 558,44Z M549,18 545,19 538,19 523,17 549,18Z M542,23 536,24 532,24 534,23 532,22 537,22 538,23 542,23Z M363,11 412,9 428,11 423,12 414,12 400,12 425,14 422,15 428,14 441,13 448,14 449,15 439,17 438,17 430,18 436,18 433,19 431,21 431,24 434,26 430,26 426,26 430,28 431,30 428,30 432,32 421,35 424,36 424,38 419,37 418,37 421,38 425,39 426,41 421,42 419,41 416,39 417,41 414,42 421,43 424,43 380,54 373,61 374,63 373,65 372,68 368,68 364,66 359,66 357,64 355,62 351,59 345,50 353,43 343,44 343,42 344,41 346,41 352,42 340,39 343,37 334,29 309,28 306,27 301,25 308,25 313,25 302,24 297,23 297,22 307,21 316,20 317,19 310,18 323,14 354,12 360,13 364,13 369,14 363,13 363,11Z M652,340 654,340 656,341 656,341 656,342 652,342 652,341 652,340 652,340Z M521,289 530,289 530,280 534,285 538,281 544,282 554,273 558,274 559,277 560,279 557,285 562,285 561,287 561,289 561,290 551,300 530,305 526,303 526,297 521,289Z M552,290 550,294 549,295 547,293 552,290Z M187,137 190,136 193,136 193,137 197,138 202,140 214,139 220,145 222,146 224,144 226,144 232,152 234,153 236,153 237,153 235,162 240,171 243,172 244,173 251,171 254,166 262,164 260,172 252,173 254,178 251,178 249,182 247,179 245,178 239,179 221,172 220,171 218,170 216,168 215,161 199,146 197,140 193,140 206,160 206,160 205,161 200,156 200,154 199,153 192,149 195,147 187,137Z M336,294 346,298 345,304 343,305 341,305 339,305 337,304 335,304 334,303 336,294Z M347,302 346,301 347,300 346,298 336,294 346,283 345,282 343,282 344,281 344,279 344,278 343,278 342,278 341,278 341,277 341,275 341,274 339,273 338,274 335,273 336,263 334,259 330,259 329,252 316,247 317,245 316,244 317,242 304,246 304,242 302,243 300,243 295,237 298,231 305,229 305,214 310,214 311,213 316,216 322,212 318,208 318,208 320,208 322,209 328,205 332,215 340,212 348,213 352,207 352,209 354,213 355,214 355,215 353,217 354,218 358,219 359,221 360,219 364,220 368,222 369,223 369,225 371,224 376,225 380,225 391,231 392,232 393,235 393,236 383,251 378,273 361,280 358,290 347,302Z M306,245 317,242 316,244 317,245 316,247 329,252 330,259 334,259 335,268 326,267 324,269 324,271 323,274 323,273 320,273 319,275 318,273 314,273 312,275 310,275 306,262 308,249 306,245Z M305,229 298,231 295,237 300,243 302,243 304,242 304,246 305,246 306,245 308,249 308,259 306,262 305,263 304,264 290,255 276,230 277,228 279,227 280,228 279,228 279,229 283,229 292,218 297,224 305,225 303,227 304,227 305,229Z M313,215 312,215 312,214 311,213 310,214 305,214 305,229 304,227 303,227 305,225 297,224 292,218 286,217 283,214 287,208 286,197 293,190 302,187 297,195 300,201 312,203 310,211 311,211 312,212 313,215Z M287,196 285,200 282,196 278,200 273,198 273,194 287,196Z M274,194 273,197 265,191 271,191 271,192 272,193 274,194Z M271,191 266,190 261,186 272,181 271,191Z M272,181 262,186 257,182 260,178 268,178 272,181Z M257,182 260,185 255,184 257,182Z M249,182 251,178 254,178 252,173 255,173 257,173 257,175 257,178 259,179 257,182 255,184 249,182Z M257,173 260,172 258,178 257,178 257,175 257,173Z M328,205 322,209 320,208 318,208 318,208 322,212 314,216 310,211 312,203 300,201 297,195 297,194 298,192 302,189 300,193 301,195 302,195 302,193 302,192 301,191 305,190 304,188 305,188 310,192 325,191 323,192 331,197 326,203 328,205Z M339,213 331,214 330,205 329,205 328,205 326,203 331,197 337,203 335,208 339,213Z M344,212 339,213 337,211 337,210 336,210 337,203 345,204 344,212Z M351,208 349,210 349,212 348,213 344,212 345,204 351,208Z M495,94 497,95 500,95 495,101 499,109 485,112 475,109 477,108 477,103 469,96 472,96 476,96 475,94 478,95 483,93 484,91 486,90 495,94Z M502,111 503,110 504,113 503,115 502,114 501,112 502,111Z M292,218 292,220 291,222 283,229 279,229 281,225 280,224 279,225 278,224 278,223 278,221 280,216 281,216 283,215 292,218Z M314,172 316,172 316,172 315,173 314,173 312,173 312,172 312,172 314,172Z M286,172 288,172 289,173 290,173 284,172 284,172 286,172 286,172Z M274,160 284,162 295,167 286,168 287,167 283,164 276,161 268,163 274,160Z M558,274 550,272 543,262 546,263 547,263 548,263 556,257 562,260 562,269 561,269 561,271 558,274Z M554,273 544,282 538,281 534,285 530,280 530,273 532,273 532,264 543,262 554,273Z M530,280 530,289 521,289 509,261 543,262 532,264 532,273 530,273 530,280Z M438,184 437,182 436,181 440,177 441,177 442,177 444,177 450,181 451,187 438,187 438,185 445,184 438,184Z M451,187 451,180 466,179 464,156 468,156 488,170 491,170 491,176 489,178 489,179 477,181 470,184 466,192 460,192 457,187 451,187Z M437,166 438,165 448,165 450,153 458,153 458,150 468,156 464,156 466,179 451,180 450,181 450,181 444,177 439,178 439,168 439,167 437,166Z M487,202 485,203 482,192 487,187 489,189 489,190 489,191 487,202Z M517,161 520,167 519,168 518,173 518,176 515,179 514,182 515,183 515,185 516,185 516,186 516,186 515,187 515,187 513,184 513,184 503,186 494,183 491,184 490,184 490,186 489,187 489,189 483,186 481,181 489,179 489,178 491,176 491,170 494,169 501,164 510,159 514,160 515,162 517,161Z M487,202 491,184 503,186 513,184 516,188 509,201 503,202 502,204 501,206 495,207 493,206 493,204 491,202 489,202 487,202Z M516,186 519,193 515,194 519,199 516,206 520,214 504,212 502,204 503,202 504,202 505,200 506,200 508,201 509,201 516,186Z M482,191 485,203 483,203 480,191 480,190 482,191Z M480,190 483,203 473,206 473,191 480,190Z M460,192 473,194 473,206 461,207 461,205 461,205 461,204 460,203 459,203 458,202 460,192Z M446,187 457,187 460,192 459,199 454,197 452,193 447,196 442,190 446,187Z M438,187 446,187 446,187 445,188 446,188 442,190 438,187Z M459,199 461,207 451,201 454,197 459,199Z M447,196 452,193 454,197 451,201 447,196Z M466,192 469,185 477,181 479,180 479,181 481,181 483,186 485,186 482,191 473,191 473,192 473,194 466,192Z M548,205 536,208 529,205 520,212 516,204 516,202 517,202 518,199 525,198 537,190 539,196 548,205Z M526,209 520,227 519,228 518,229 516,230 510,231 508,228 510,227 509,225 510,224 511,224 511,223 513,224 515,224 516,223 516,221 516,219 515,218 516,215 513,212 516,212 518,213 520,214 520,212 521,210 523,209 525,209 526,209Z M508,212 516,215 515,218 516,219 516,221 516,223 515,224 513,224 511,223 511,224 510,224 509,225 510,227 508,228 505,225 504,223 502,221 504,215 505,215 508,215 508,212Z M504,212 508,212 508,215 505,215 504,215 503,215 504,212Z M557,239 563,242 563,253 555,255 548,263 538,262 536,260 535,258 535,250 540,250 540,245 554,251 554,248 553,249 552,248 551,247 551,245 552,242 551,241 557,239Z M562,241 564,242 565,242 566,243 566,247 566,249 566,252 567,252 568,253 569,255 569,258 568,258 568,260 566,255 562,252 564,244 563,242 562,241Z M566,247 574,247 581,244 582,255 581,257 580,258 579,260 567,267 569,278 560,285 558,274 561,271 561,269 562,269 562,260 556,258 556,257 555,255 563,253 564,254 565,254 566,255 568,260 568,258 569,258 569,255 568,253 567,252 566,252 566,249 566,247Z M560,285 560,286 558,286 557,285 557,284 557,283 558,282 560,285Z M512,230 510,232 510,231 511,230 512,229 512,230Z M511,233 521,233 524,238 534,236 535,246 540,246 540,250 535,250 535,258 536,260 538,262 509,261 514,246 511,233Z M556,224 556,225 557,226 557,226 553,229 553,226 553,225 554,225 555,224 556,224Z M569,136 567,144 566,140 568,135 569,136Z M570,135 569,135 569,135 568,135 571,132 572,132 570,133 570,135Z M604,249 606,257 606,258 605,257 604,257 598,280 596,281 594,282 592,281 590,280 589,279 589,277 588,275 591,267 591,265 590,264 590,262 604,249Z M568,139 568,137 569,137 569,139 568,139Z M504,142 499,133 501,126 504,125 506,125 505,126 508,125 505,132 509,135 504,142Z M458,150 458,149 458,149 458,146 477,137 475,130 477,129 501,126 499,133 505,144 503,153 510,159 488,170 458,150Z M569,137 569,136 572,137 577,135 578,138 578,138 573,139 575,142 570,145 567,145 567,144 569,137Z M609,157 615,158 621,154 618,162 610,160 609,158 609,157Z M607,156 607,154 608,153 608,153 607,156Z M600,143 600,144 600,145 601,147 599,147 599,145 596,145 598,143 600,143Z M578,138 577,135 583,132 583,129 583,127 585,126 586,125 587,125 590,125 591,125 592,125 594,128 595,129 595,130 594,131 594,133 601,143 592,145 585,140 581,138 578,138Z M618,161 621,156 630,162 624,171 613,176 612,175 610,170 617,168 619,163 618,161Z M621,154 620,153 621,152 621,152 621,153 621,154Z M898,258 900,259 899,259 898,258 898,258Z M897,257 897,256 897,255 897,257Z M736,188 736,185 737,182 741,182 743,182 745,183 746,182 748,182 749,184 749,187 745,189 746,191 743,191 741,192 739,191 738,190 736,188Z M743,182 741,182 737,182 736,185 736,188 730,184 728,195 735,202 735,203 733,204 725,197 729,188 725,180 726,180 727,178 726,176 725,174 723,172 730,167 731,168 732,169 733,169 733,172 733,174 738,172 740,172 742,174 743,182Z M748,182 746,182 745,183 743,182 744,181 744,179 742,177 742,174 740,172 733,174 733,172 733,169 732,169 731,168 730,167 735,165 734,162 741,166 742,168 740,169 740,170 748,178 749,180 748,182Z M730,167 723,172 725,174 726,176 727,178 726,180 725,180 729,188 728,191 726,193 723,176 721,177 718,179 717,178 715,178 716,175 716,172 711,164 718,152 721,150 723,150 723,149 724,148 723,147 725,147 726,149 727,149 724,158 727,158 727,160 729,161 728,163 730,164 731,164 733,163 733,164 731,166 730,167Z M741,192 749,187 749,184 748,182 749,180 740,170 740,169 742,168 741,166 738,166 737,164 735,162 743,160 750,164 747,166 745,169 744,170 752,180 753,184 753,189 743,197 742,195 743,193 741,192Z M807,112 807,112 807,112 807,112Z M807,112 799,119 801,122 792,123 793,120 793,119 792,119 791,118 793,117 805,111 807,112Z M795,124 801,121 803,124 804,126 804,129 803,130 800,131 798,132 796,132 795,124Z M699,95 702,94 707,92 711,91 723,94 726,92 725,90 727,88 751,95 772,93 770,95 769,98 769,99 771,98 773,99 775,98 777,99 779,100 764,106 761,105 760,105 758,107 759,108 760,109 758,109 756,111 742,114 721,111 719,110 718,107 707,105 706,104 707,101 699,95Z M723,147 724,148 723,149 723,150 721,150 718,152 712,163 710,159 710,159 709,161 708,159 709,158 710,158 711,156 701,152 702,164 701,164 697,164 698,166 696,168 681,178 680,192 674,198 664,178 662,165 658,166 656,166 650,159 652,157 658,157 654,151 657,148 659,148 668,137 666,136 665,134 664,132 675,129 677,132 677,139 679,141 683,143 681,144 680,146 683,147 685,148 688,150 700,152 702,148 702,150 702,150 704,151 706,151 708,151 710,151 710,149 709,149 720,144 721,146 721,147 723,147Z M712,163 712,165 711,164 711,166 709,161 703,163 700,157 701,156 702,155 701,154 701,152 711,156 710,158 709,158 708,159 709,161 710,159 710,159 712,163Z M709,149 710,149 710,151 702,150 702,150 704,148 705,147 707,148 708,148 709,149Z M700,148 700,149 700,151 700,152 698,152 680,146 681,144 683,143 684,142 700,148Z M675,129 664,132 665,134 666,136 668,137 659,148 657,148 654,151 658,157 652,157 650,159 649,158 648,156 646,154 641,155 637,155 634,155 635,152 638,151 632,143 646,143 646,141 647,140 653,138 660,127 668,125 670,126 670,128 675,129Z M646,125 653,125 657,122 660,126 668,125 658,128 659,129 659,130 655,133 653,138 647,140 646,141 646,143 632,143 634,141 631,136 633,129 636,130 637,129 646,125Z M650,125 649,119 657,116 656,117 657,117 658,117 657,118 654,118 654,119 656,119 659,120 664,119 667,124 660,126 657,122 650,125Z M657,112 666,110 681,112 664,119 659,120 656,119 654,119 663,116 660,115 658,115 656,114 658,113 657,112Z M611,114 612,113 615,112 623,115 622,113 624,113 627,111 646,125 636,130 623,123 615,125 614,123 615,121 613,120 613,118 612,118 612,116 615,116 617,116 615,114 614,113 612,113 612,115 611,114Z M601,143 594,133 594,131 595,130 595,129 590,119 595,121 596,121 599,119 600,119 607,126 622,123 633,127 631,136 634,141 632,143 638,151 635,152 634,155 629,155 626,154 623,154 622,151 614,151 605,143 604,143 602,142 601,143Z M569,136 572,126 586,125 583,132 577,135 572,137 569,136Z M596,121 589,115 592,115 593,116 594,116 596,121Z M508,71 509,69 511,68 512,65 510,63 510,60 522,48 532,45 535,46 539,48 539,52 540,53 525,61 523,65 525,66 527,68 525,71 522,71 521,75 520,78 517,77 515,79 512,80 512,77 509,74 508,71Z M550,78 557,79 562,85 561,85 559,85 558,85 559,86 559,88 559,88 557,88 557,88 556,90 539,89 539,83 550,78Z M559,88 564,87 568,92 580,94 579,98 568,104 559,101 552,105 552,102 555,102 552,98 535,97 540,92 540,91 539,89 556,90 557,88 557,88 559,88Z M539,83 540,91 537,95 520,92 515,86 516,85 515,84 517,83 521,82 524,81 539,83Z M522,98 517,102 504,100 512,99 514,96 522,98Z M535,97 537,98 537,98 535,99 534,101 533,102 526,104 521,101 522,98 535,97Z M547,97 552,98 555,102 551,104 547,97Z M551,104 552,105 553,104 554,105 551,109 537,108 531,103 538,98 547,97 551,104Z M546,79 546,80 544,81 544,82 541,83 539,83 533,78 546,79Z M548,74 549,75 550,76 550,78 548,79 546,79 533,78 533,76 534,74 536,74 538,75 540,75 541,74 543,73 544,73 546,74 548,74Z M550,69 548,74 541,74 538,70 550,69Z M515,84 518,90 511,92 514,96 512,99 499,99 499,97 500,95 495,93 498,84 505,81 505,82 507,82 507,83 515,84Z M537,107 551,109 550,110 549,112 550,113 537,115 537,107Z M537,115 547,114 539,116 541,118 537,117 540,124 538,123 536,127 530,119 537,115Z M592,125 572,126 572,127 571,128 570,128 569,127 570,126 569,127 567,126 554,128 552,126 549,126 545,119 548,117 552,117 553,115 558,115 561,114 564,113 568,113 572,115 576,116 587,114 592,119 590,119 592,125Z M545,113 552,115 546,118 545,113Z M533,116 530,119 530,119 530,118 529,117 529,111 533,116Z M521,102 528,105 519,106 526,112 514,105 521,102Z M504,99 506,102 495,102 495,101 497,100 497,99 504,99Z M495,93 494,94 494,93 495,93Z M495,91 495,93 494,93 494,94 486,90 495,91Z M497,84 495,91 488,90 488,90 490,89 492,85 495,84 497,84Z M457,113 464,115 460,126 459,126 458,126 456,121 457,113Z M461,125 461,119 464,115 457,113 458,112 457,110 460,109 487,112 488,113 485,115 482,115 480,121 475,126 467,128 461,125Z M465,83 465,85 463,87 459,89 455,88 457,86 456,83 459,81 461,80 462,82 461,83 463,83 465,83Z M894,271 896,272 898,273 890,268 894,271Z M885,244 886,245 884,245 883,244 885,244 885,244Z M884,242 884,242 882,240 881,239 882,239 883,241 884,242Z M882,243 879,241 881,242 882,242 882,243Z M879,238 876,237 876,236 877,237 879,238Z M922,318 921,320 920,321 918,322 918,322 917,321 918,319 917,318 915,317 917,311 912,304 920,312 926,312 922,318Z M904,327 912,319 916,321 913,328 911,328 909,329 908,330 907,333 897,334 904,327Z M849,320 850,326 845,327 842,320 849,320Z M795,299 789,303 780,303 775,306 768,303 770,299 763,283 766,284 764,274 782,267 794,254 798,253 804,255 807,249 808,248 809,249 811,248 811,247 810,246 811,246 821,248 819,255 831,262 836,245 840,254 841,253 842,254 843,255 846,265 857,274 864,288 855,312 846,316 844,314 842,314 843,313 841,313 839,315 832,313 825,307 826,306 826,304 824,306 822,306 825,300 822,302 821,303 820,305 816,300 812,298 811,298 808,297 795,299Z M684,199 684,202 683,203 681,203 680,201 679,197 680,193 682,195 683,197 684,199Z M754,173 752,172 752,170 753,168 756,168 757,168 754,173Z M681,112 680,111 682,110 680,106 685,105 686,104 688,100 693,100 694,99 694,97 696,97 698,95 699,95 707,101 706,104 707,105 718,107 719,110 721,111 742,114 745,113 749,112 753,112 756,111 758,109 760,109 759,108 758,107 760,105 779,101 779,100 777,99 775,98 769,98 770,95 772,93 775,94 778,93 778,92 780,89 782,88 782,87 780,86 783,85 786,84 789,84 793,85 795,86 799,94 803,94 806,96 807,99 811,99 813,98 818,97 813,105 810,105 808,106 807,112 805,111 783,121 784,120 783,119 785,117 784,116 774,121 779,125 782,123 784,124 786,124 778,131 785,139 784,147 777,157 757,165 756,167 743,160 734,162 735,165 728,163 729,161 727,160 727,158 724,158 727,149 721,147 721,146 720,144 702,150 702,148 700,148 697,148 695,147 677,139 677,132 675,129 670,128 664,119 681,112Z M784,157 783,161 782,163 781,161 780,159 782,157 784,155 785,156 784,157Z M506,101 515,102 514,103 515,104 513,104 511,105 511,106 511,106 511,108 526,118 524,117 522,117 521,119 523,119 523,121 522,121 520,123 519,123 519,118 508,112 506,111 506,108 499,109 497,103 506,101Z M517,123 519,122 518,124 518,125 518,126 516,126 515,125 511,124 511,123 514,123 517,123Z M502,116 503,115 505,117 504,120 503,120 502,121 502,116Z M505,81 503,81 501,81 500,79 500,77 506,74 505,81Z M511,78 512,79 510,81 508,80 507,79 511,78Z M465,83 463,83 461,83 462,82 461,80 463,80 466,82 465,83Z M472,84 465,76 466,73 467,71 469,72 472,71 470,74 472,74 475,74 474,76 472,78 484,86 484,88 483,88 484,90 466,93 469,90 471,89 471,89 468,89 467,88 469,87 468,86 469,84 472,84Z M444,52 443,53 446,55 443,57 436,59 433,59 430,59 423,58 426,57 420,56 425,55 424,55 419,54 444,52Z M596,113 597,113 598,115 600,115 600,114 601,113 606,117 602,122 600,119 599,119 596,121 596,119 595,119 594,118 592,115 593,114 595,115 596,115 597,115 595,114 596,113Z M595,121 594,121 592,120 592,119 595,121Z M580,109 594,112 597,115 584,114 580,109Z M782,186 781,184 783,184 784,185 783,187 782,186Z M786,193 790,190 787,195 786,194 786,193Z M796,197 793,204 789,198 785,200 794,196 794,194 796,195 796,196 796,197Z M776,195 773,197 779,190 779,192 778,193 776,195Z M786,172 784,182 786,182 787,182 790,184 790,185 790,186 790,187 782,183 780,179 782,172 786,172Z M785,189 785,188 786,189 788,189 788,190 787,191 785,192 785,191 785,189Z M794,188 792,193 791,187 793,187 794,188Z M730,202 737,204 741,215 739,215 736,213 733,211 730,202Z M775,208 773,207 770,207 769,210 768,211 767,214 755,215 766,207 767,208 767,207 768,207 772,201 778,204 775,208Z M769,204 767,208 766,207 766,206 769,204Z M515,102 521,102 518,104 514,104 515,104 514,103 515,102Z M551,45 551,47 555,49 553,51 558,62 550,67 546,67 541,68 537,68 536,67 533,66 534,64 533,61 534,60 536,58 542,56 543,55 543,54 540,53 539,52 539,48 535,46 532,45 542,46 544,45 545,43 549,43 553,44 551,45Z M536,95 525,99 524,98 522,98 522,97 526,94 536,95Z M518,90 527,94 516,97 514,96 513,95 511,94 511,93 511,92 518,90Z M571,182 571,181 572,177 572,176 573,175 575,174 576,173 577,176 578,178 588,186 580,182 571,182Z M835,120 831,130 827,131 823,131 819,134 818,133 818,132 813,132 810,133 807,133 810,135 808,139 807,140 806,139 806,137 805,136 804,135 812,129 817,129 819,129 822,125 823,126 827,123 829,122 830,119 830,117 831,115 833,115 835,118 835,120Z M842,108 843,107 844,110 830,114 835,104 838,107 840,108 842,108Z M811,134 812,133 814,133 815,132 817,133 817,133 813,136 811,136 811,134Z M335,268 335,270 335,273 338,274 339,273 341,274 341,275 341,277 341,278 342,278 343,278 344,278 341,286 339,287 336,286 333,286 336,282 336,281 323,274 324,271 324,269 326,267 330,266 332,266 335,268 335,268Z M610,170 612,175 613,176 611,177 610,178 610,179 589,186 587,180 588,174 598,176 599,175 600,173 603,171 610,170Z M567,145 574,143 574,142 575,142 573,139 578,138 578,138 581,138 585,140 592,145 596,145 599,145 605,151 610,160 618,162 618,161 619,163 617,168 610,170 603,171 600,173 599,175 598,176 588,174 588,175 588,176 587,177 578,165 578,163 578,162 576,159 567,148 567,146 567,146 567,145Z M475,130 477,137 458,146 458,149 458,149 458,150 452,151 443,164 437,164 437,164 444,152 456,143 458,135 465,129 475,130Z M572,163 562,163 553,163 542,163 543,139 566,140 567,144 567,144 567,145 566,147 565,148 561,144 572,163Z M542,163 542,168 540,168 540,169 530,164 520,159 517,161 515,162 506,157 505,156 505,155 503,153 505,140 509,135 528,142 532,136 542,138 542,163Z M599,198 592,205 579,209 570,207 562,199 571,182 574,182 575,181 584,184 585,186 586,187 584,190 589,195 597,198 599,198Z M586,187 587,187 588,186 588,187 587,191 586,190 586,190 584,190 586,187Z M602,189 599,198 597,198 589,195 588,194 587,193 586,192 587,191 588,189 589,190 589,191 590,192 602,189Z M565,220 554,221 558,209 565,207 566,209 566,210 568,213 565,220Z M556,221 557,222 557,224 553,225 556,221Z M526,111 520,105 528,106 526,111Z M536,112 537,113 537,115 532,115 532,113 536,112Z M527,103 527,103 529,103 531,103 537,107 536,112 528,109 527,103Z M530,112 528,113 528,113 527,112 526,112 528,109 530,112Z M531,113 532,110 534,111 531,113Z M326,191 327,191 328,191 328,193 326,193 325,193 326,192 326,191Z M557,209 555,208 554,206 550,207 540,196 544,192 545,193 546,194 547,194 558,193 560,188 562,188 562,187 563,188 565,196 565,197 563,197 562,199 568,204 567,206 565,207 563,209 557,209Z"/>
+              <g id="infectionBlobs" class="infection-blobs" aria-hidden="true"></g>
+              <g id="routes"></g><g id="nodes"></g>
+              <text class="map-caption" x="30" y="392" fill="#82979b" font-family="monospace" font-size="9">NATURAL EARTH · PUBLIC-DOMAIN GEOGRAPHY</text>
+          </svg>
+          <div class="map-legend"><span class="legend-item"><i class="legend-dot"></i> outbreak</span><span class="legend-item"><i class="legend-dot unreached"></i> unaffected</span><span class="legend-item">— travel route</span></div>
+        </div>
+        <div class="map-footer">
+          <div class="region-card">
+            <div class="region-label">Selected node</div>
+            <div class="region-name" id="regionName">—</div>
+            <div class="region-desc" id="regionDesc">Choose a node on the atlas.</div>
+          </div>
+          <div class="region-card">
+            <div class="region-label">Outbreak status</div>
+            <div class="region-name region-chip" id="regionSync">NO CASES</div>
+            <div class="region-desc" id="regionDetail">Pick a region to see what’s happening.</div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel">
+          <div class="panel-head"><div><div class="panel-title">Traits</div><div class="panel-kicker">Use DNA points to adapt</div></div><span class="spacer"></span><span class="region-chip" id="shopPoints">12 DNA</span></div>
+          <div class="progress-block">
+            <div class="progress-top"><span>GLOBAL SPREAD</span><b id="syncProgressText">0%</b></div>
+            <div class="bar"><i id="syncBar"></i></div>
+            <div class="progress-top" style="margin-top:12px"><span>CURE RESEARCH</span><b id="responseProgressText">4%</b></div>
+            <div class="bar response"><i id="responseBar"></i></div>
+            <button class="btn primary evolution-open" id="openUpgradesBtn">Open evolution lab <span>›</span></button>
+          </div>
+          <div class="shop-list" id="shopList"></div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="lower">
+      <section class="panel">
+        <div class="panel-head"><div><div class="panel-title">News</div><div class="panel-kicker">What’s happening out there</div></div><span class="spacer"></span><button class="btn" id="clearLogBtn">Clear</button></div>
+        <div class="events" id="eventLog" aria-live="polite"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><div><div class="panel-title">World response</div><div class="panel-kicker">The latest from health agencies</div></div></div>
+        <div class="intel-body">
+          <div class="intel-row"><span>Difficulty</span><span id="difficultyLabel">NORMAL</span></div>
+          <div class="intel-row"><span>Cure research</span><span id="researchFocus">LOW</span></div>
+          <div class="intel-row"><span>Public concern</span><span id="stability">CALM</span></div>
+          <div class="intel-row"><span>Agency plan</span><span id="operationName">WATCHFUL EYES</span></div>
+          <div class="intel-row"><span>Regions left</span><span id="estimate">—</span></div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <div class="upgrade-backdrop" id="upgradeModal" role="dialog" aria-modal="true" aria-labelledby="upgradeTitle">
+    <section class="upgrade-window">
+      <header class="upgrade-head">
+        <div>
+          <h2 id="upgradeTitle">EVOLUTION LAB</h2>
+          <p>Spend DNA on symptoms, transmission, resilience and research.</p>
+        </div>
+        <div class="upgrade-wallet"><span id="dnaWallet">0 DNA</span></div>
+        <button class="upgrade-close" id="closeUpgradesBtn" aria-label="Close evolution lab">×</button>
+      </header>
+      <nav class="upgrade-tabs" id="upgradeTabs" aria-label="Upgrade categories">
+        <button class="upgrade-tab active" data-category="all">All upgrades</button>
+        <button class="upgrade-tab" data-category="symptoms">Symptoms</button>
+        <button class="upgrade-tab" data-category="spread">Transmission</button>
+        <button class="upgrade-tab" data-category="resilience">Resilience</button>
+        <button class="upgrade-tab" data-category="research">Research</button>
+      </nav>
+      <div class="upgrade-grid" id="upgradeGrid"></div>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="setupModal">
+    <div class="modal">
+      <div class="brand-mark" style="margin-bottom:16px">✳</div>
+      <h1 id="setupTitle">START A NEW OUTBREAK</h1>
+      <p id="setupCopy">Pick a name, choose where it starts, and see how far it gets before the world catches up.</p>
+      <div class="settings-grid">
+        <div class="field" style="grid-column:span 2"><label for="echoName">Outbreak name</label><input id="echoName" maxlength="24" value="Red Fever" autocomplete="off"></div>
+        <div class="field" id="originField"><label for="startNode">Starting region</label><select id="startNode"></select><div class="game-select" data-select="startNode"></div></div>
+        <div class="field"><label for="themePicker">Color theme</label><select id="themePicker"><option value="ember">Ember · orange & black</option><option value="amethyst">Amethyst · purple & black</option><option value="arctic">Arctic · mint & navy</option><option value="crimson">Crimson · pink & black</option></select><div class="game-select" data-select="themePicker"></div></div>
+        <div class="field"><label for="difficultyPicker">Difficulty</label><select id="difficultyPicker"><option value="easy">Easy · steady pace</option><option value="normal">Normal · challenging</option><option value="hard">Hard · severe response</option><option value="hardcore">Hardcore · brutal response</option></select><div class="game-select" data-select="difficultyPicker"></div></div>
+      </div>
+      <button class="btn primary" id="startBtn">Start outbreak →</button>
+      <div class="notice">Spread as far as you can before cure research hits 100%. Difficulty changes spread and research pace. All locations and headlines are part of a fictional simulation.</div>
+    </div>
+  </div>
+
+  <div class="overlay-end" id="endOverlay">
+    <div class="end-card">
+      <div class="end-sweep"></div>
+      <div class="end-emblem" id="endEmblem">✳</div>
+      <h2 id="endTitle">RUN OVER</h2>
+      <p id="endCopy"></p>
+      <div class="end-stats">
+        <div class="end-stat">DAY<b id="endDay">—</b></div>
+        <div class="end-stat">REGIONS<b id="endRegions">—</b></div>
+        <div class="end-stat">DNA SPENT<b id="endSpent">—</b></div>
+        <div class="end-stat">EST. CASES<b id="endCases">—</b></div>
+        <div class="end-stat">FATALITIES<b id="endDeaths">—</b></div>
+      </div>
+      <button class="btn primary" id="endNewBtn">Start another run</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+      const SAVE_KEY = "pandemic-save-v1";
+      const LEGACY_SAVE_KEY = "afterlight-save-v1";
+      const THEMES = new Set(["ember", "amethyst", "arctic", "crimson"]);
+      const DIFFICULTIES = {
+        easy: { label:"Easy", spread:.72, response:1.05, points:10 },
+        normal: { label:"Normal", spread:.55, response:1.35, points:6 },
+        hard: { label:"Hard", spread:.40, response:1.85, points:4 },
+        hardcore: { label:"Hardcore", spread:.28, response:2.45, points:2 }
+      };
+      const newsDeck = [
+        { type:"world", text:"Regional leaders announce a new trade and transport agreement." },
+        { type:"world", text:"A ceasefire proposal reaches negotiators after weeks of talks." },
+        { type:"world", text:"Fighting flares near a major shipping corridor; insurers raise freight costs." },
+        { type:"world", text:"Aid agencies warn that drought has pushed food supplies to a critical level." },
+        { type:"world", text:"Harvest forecasts fall after another season of extreme heat." },
+        { type:"world", text:"A newly elected coalition forms a government after a close vote." },
+        { type:"world", text:"The opposition wins a regional election, promising changes to public services." },
+        { type:"world", text:"A caretaker leader is appointed as parliament prepares a confidence vote." },
+        { type:"world", text:"Fuel prices climb as energy producers announce temporary supply limits." },
+        { type:"world", text:"A powerful storm disrupts ports and displaces communities along the coast." },
+        { type:"world", text:"Flooding closes rail lines; emergency crews begin repairs across the region." },
+        { type:"world", text:"A major economy reports a downturn as markets react to new tariffs." },
+        { type:"world", text:"Diplomats announce a prisoner exchange and resume regional talks." },
+        { type:"world", text:"Food prices rise after export restrictions tighten across several markets." },
+        { type:"world", text:"Cities coordinate shelter and supply plans following a record heatwave." },
+        { type:"medical", text:"Research teams share samples and open a joint monitoring network." },
+        { type:"medical", text:"Clinics expand testing hours; hospitals report steady capacity." },
+        { type:"medical", text:"A coordinated study begins tracking the outbreak's changing pattern." },
+        { type:"medical", text:"Public health teams publish updated guidance for regional clinics." },
+        { type:"medical", text:"A treatment candidate enters a larger, carefully monitored trial." }
+      ];
+      const initialNodes = [
+        { id:"na", name:"North America", x:230, y:93, lx:8, ly:-8, population:76, neighbors:["bay","rockies","greatlakes","atlantic"], desc:"A large region with busy inter-city links." },
+        { id:"bay", name:"Central America", x:263, y:181, lx:9, ly:4, population:89, neighbors:["na","rockies","andes"], desc:"A narrow land bridge connecting two continents." },
+        { id:"rockies", name:"Western North America", x:168, y:111, lx:-8, ly:4, anchor:"end", population:67, neighbors:["na","bay","greatlakes"], desc:"Mountain ranges and long distances shape travel." },
+        { id:"greatlakes", name:"Eastern North America", x:305, y:113, lx:8, ly:-8, population:82, neighbors:["na","rockies","europe"], desc:"Densely connected cities across the eastern seaboard." },
+        { id:"andes", name:"Northern South America", x:318, y:218, lx:9, ly:4, population:53, neighbors:["bay","sao","westafrica"], desc:"Coastal population centers meet difficult terrain." },
+        { id:"sao", name:"Southern South America", x:330, y:281, lx:9, ly:4, population:72, neighbors:["andes","westafrica"], desc:"Long distances separate its major population centers." },
+        { id:"atlantic", name:"Northern Europe", x:530, y:56, lx:9, ly:4, population:23, neighbors:["na","europe","eastasia"], desc:"Cooler northern regions with sparse settlements." },
+        { id:"europe", name:"Europe", x:518, y:93, lx:9, ly:4, population:96, neighbors:["greatlakes","atlantic","westafrica","north"], desc:"Dense cities connected by frequent regional travel." },
+        { id:"westafrica", name:"West Africa", x:468, y:193, lx:-9, ly:4, anchor:"end", population:58, neighbors:["andes","sao","europe","eastafrica"], desc:"Coastal cities linked with inland communities." },
+        { id:"eastasia", name:"East Asia", x:755, y:131, lx:9, ly:4, population:94, neighbors:["atlantic","southasia","north","pacific","islands"], desc:"Some of the world's busiest travel corridors." },
+        { id:"southasia", name:"South Asia", x:675, y:168, lx:9, ly:4, population:88, neighbors:["eastasia","north","eastafrica"], desc:"A densely populated region with broad connections." },
+        { id:"pacific", name:"Pacific Islands", x:880, y:243, lx:-9, ly:4, anchor:"end", population:42, neighbors:["eastasia","islands"], desc:"Island communities separated by wide stretches of ocean." },
+        { id:"islands", name:"Oceania", x:818, y:281, lx:9, ly:14, population:65, neighbors:["pacific","eastasia"], desc:"A continent of varied landscapes and coastal cities." },
+        { id:"north", name:"Middle East", x:593, y:143, lx:9, ly:4, population:74, neighbors:["europe","eastasia","southasia","eastafrica"], desc:"A crossroads connecting regions across three continents." },
+        { id:"eastafrica", name:"East Africa", x:568, y:231, lx:9, ly:14, population:61, neighbors:["westafrica","southasia","north"], desc:"Highlands, coastlines and growing urban centers." }
+      ];
+      const upgradeCategories = [
+        { id:"all", label:"ALL TRAITS" }, { id:"transmission", label:"TRANSMISSION" },
+        { id:"symptoms", label:"SYMPTOMS" }, { id:"trees", label:"EVOLUTION TREES" }, { id:"resilience", label:"RESILIENCE" },
+        { id:"research", label:"RESEARCH" }
+      ];
+      const upgrades = [
+        { id:"resonance", category:"transmission", icon:"↗", name:"Fast spread", desc:"Improve the chance of reaching new regions.", cost:8, max:5, effect:"+12% spread / rank", prop:"propagation", amount:.12 },
+        { id:"glyph", category:"transmission", icon:"⌘", name:"Local adaptation", desc:"Build stronger links between affected regions.", cost:12, max:5, effect:"+8% spread / rank", prop:"propagation", amount:.08 },
+        { id:"drift", category:"transmission", icon:"⌁", name:"Changing strain", desc:"Adapt as the outbreak moves; awareness rises too.", cost:10, max:5, effect:"+5% spread, +2 awareness / rank", prop:"drift", amount:.05 },
+        { id:"chorus", category:"transmission", icon:"✳", name:"Second wave", desc:"A short surge gives the next spread phase a lift.", cost:18, max:5, effect:"+12% spread / rank", prop:"propagation", amount:.12 },
+        { id:"fever", category:"symptoms", icon:"◇", name:"Fever", desc:"A visible symptom raises awareness and spread pressure.", cost:9, max:5, effect:"+3 awareness, +3% spread / rank", prop:"symptom", amount:.03 },
+        { id:"cough", category:"symptoms", icon:"◍", name:"Persistent cough", desc:"A fictional symptom increases public attention.", cost:10, max:5, effect:"+4 awareness / rank", prop:"attention", amount:4 },
+        { id:"malaise", category:"symptoms", icon:"⌁", name:"Malaise", desc:"A broad, non-specific symptom adds pressure to the response.", cost:11, max:5, effect:"+3 awareness, +2% spread / rank", prop:"malaise", amount:.02 },
+        { id:"fatigue", category:"symptoms", icon:"◌", name:"Fatigue", desc:"A persistent symptom increases the world's concern.", cost:11, max:5, effect:"+4 awareness / rank", prop:"attention", amount:4 },
+        { id:"rash", category:"symptoms", icon:"✣", name:"Skin irritation", desc:"A distinctive symptom makes the outbreak harder to ignore.", cost:13, max:5, effect:"+5 awareness / rank", prop:"attention", amount:5 },
+        { id:"complications", category:"symptoms", icon:"⌖", name:"Complications", desc:"Raise pressure across the simulation at a cost in awareness.", cost:17, max:5, effect:"+8 awareness, +5% spread / rank", prop:"complication", amount:.05 },
+        { id:"hemorrhagic", category:"symptoms", branch:"HEMORRHAGIC FEVER", icon:"✹", name:"Hemorrhagic fever", desc:"A high-impact fictional evolution: sharply raises severity and global attention.", cost:26, max:3, effect:"+severity and awareness / rank", prop:"severity", amount:.00016, requires:{id:"fever",rank:2} },
+        { id:"crisiswave", category:"symptoms", branch:"HEMORRHAGIC FEVER", icon:"✦", name:"Crisis wave", desc:"A late-branch escalation with a major response and fatality impact.", cost:38, max:2, effect:"+severity, +awareness / rank", prop:"crisis", amount:.00022, requires:{id:"hemorrhagic",rank:2} },
+        { id:"aerosol", category:"transmission", branch:"AIRBORNE", icon:"〰", name:"Airborne drift", desc:"An abstract transmission evolution that increases regional spread.", cost:20, max:3, effect:"+10% spread / rank", prop:"airborne", amount:.10, requires:{id:"resonance",rank:2} },
+        { id:"aircurrents", category:"transmission", branch:"AIRBORNE", icon:"⟿", name:"Air currents", desc:"A deeper airborne branch improves long-distance spread in the simulation.", cost:30, max:3, effect:"+12% spread / rank", prop:"airborne", amount:.12, requires:{id:"aerosol",rank:2} },
+        { id:"skybridge", category:"transmission", branch:"AIRBORNE", icon:"⌁", name:"Skybridge", desc:"The final airborne tier adds a strong global spread bonus.", cost:44, max:2, effect:"+16% spread / rank", prop:"airborne", amount:.16, requires:{id:"aircurrents",rank:2} },
+        { id:"vectorrelay", category:"transmission", branch:"VECTOR RELAY", icon:"⌘", name:"Vector relay", desc:"A fictional route-based transmission branch.", cost:18, max:3, effect:"+8% spread / rank", prop:"propagation", amount:.08, requires:{id:"glyph",rank:1} },
+        { id:"neuralfog", category:"symptoms", branch:"NEURAL CASCADE", icon:"◉", name:"Neural fog", desc:"A late symptom evolution raises severity and awareness.", cost:22, max:3, effect:"+severity and awareness / rank", prop:"neural", amount:.00007, requires:{id:"fatigue",rank:2} },
+        { id:"cascade", category:"symptoms", branch:"NEURAL CASCADE", icon:"⌖", name:"Cascade", desc:"A terminal branch trait with a strong but costly severity effect.", cost:34, max:2, effect:"+severity / rank", prop:"severity", amount:.00018, requires:{id:"neuralfog",rank:2} },
+        { id:"quiet", category:"resilience", icon:"◉", name:"Low profile", desc:"Slow the response while the outbreak is still emerging.", cost:12, max:5, effect:"−6% research speed / rank", prop:"stealth", amount:.06 },
+        { id:"decoy", category:"resilience", icon:"◇", name:"Misdirection", desc:"Buy time by reducing response momentum.", cost:16, max:5, effect:"−8% research speed / rank", prop:"stealth", amount:.08 },
+        { id:"adaptation", category:"resilience", icon:"⌂", name:"Environmental fit", desc:"Keep the simulation moving despite rising response.", cost:15, max:5, effect:"+5% spread / rank", prop:"propagation", amount:.05 },
+        { id:"containment", category:"resilience", icon:"⛨", name:"Disruption", desc:"Set back research when global awareness spikes.", cost:20, max:5, effect:"−3% current response / rank", prop:"response", amount:3 },
+        { id:"mirror", category:"research", icon:"⟲", name:"DNA reserve", desc:"Generate additional points each day.", cost:14, max:5, effect:"+1 DNA / day / rank", prop:"income", amount:1 },
+        { id:"archive", category:"research", icon:"▤", name:"DNA cache", desc:"Add points to your reserve immediately.", cost:10, max:5, effect:"+12 DNA / rank", prop:"points", amount:12 },
+        { id:"fieldnotes", category:"research", icon:"▣", name:"Field notes", desc:"Research grants provide extra DNA every day.", cost:18, max:5, effect:"+2 DNA / day / rank", prop:"income", amount:2 },
+        { id:"sequencing", category:"research", icon:"⌬", name:"Sequencing lab", desc:"A new research network adds a one-time reserve.", cost:22, max:5, effect:"+20 DNA / rank", prop:"points", amount:20 }
+      ];
+      let state;
+      let timer = null;
+      let speed = 1;
+      let selectedId = null;
+      let toastTimer;
+      const counterValues=new Map();
+      const counterAnimations=new Map();
+      const $ = (id) => document.getElementById(id);
+      const nodesRoot = $("nodes");
+      const routesRoot = $("routes");
+      const blobsRoot = $("infectionBlobs");
+      const mapSvg = document.querySelector(".world-map");
+      let mapZoom = 1;
+      let upgradeCategory = "all";
+
+      function freshState(origin = "bay", name = "Red Fever", theme = "ember", difficulty = "normal") {
+        const selectedDifficulty = DIFFICULTIES[difficulty] ? difficulty : "normal";
+        return {
+          name: name.trim().slice(0,24) || "Red Fever", theme, difficulty:selectedDifficulty,
+          day: 1, points: DIFFICULTIES[selectedDifficulty].points, deaths:0,
+          response: 4, attention: 3, propagation: .11, stealth: 0, income: 0,
+          owned: [], levels: {}, spent: 0, reached: [origin], running: false, events: [], newsMilestones: [], headlineIndex:0,
+          headline:{...newsDeck[0],day:1},
+          nodes: initialNodes.map(n => ({...n, sync: n.id === origin ? 26 : 0})),
+          ended: ""
+        };
+      }
+
+      function setTheme(theme) {
+        const selected = THEMES.has(theme) ? theme : "ember";
+        document.documentElement.dataset.theme = selected;
+        $("themePicker").value = selected;
+        syncGameSelect("themePicker");
+        document.querySelector('meta[name="theme-color"]').content =
+          getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+      }
+
+      function syncGameSelect(id) {
+        const select=$(id);
+        const root=document.querySelector(`.game-select[data-select="${id}"]`);
+        if(!select||!root) return;
+        const trigger=root.querySelector(".game-select-trigger");
+        if(!trigger) return;
+        trigger.textContent=select.selectedOptions[0]?.textContent||"Choose…";
+        trigger.disabled=select.disabled;
+        trigger.setAttribute("aria-expanded",String(root.classList.contains("open")));
+        root.querySelectorAll(".game-select-option").forEach(option=>
+          option.setAttribute("aria-selected",String(option.dataset.value===select.value)));
+      }
+
+      function initializeGameSelects() {
+        document.querySelectorAll(".game-select").forEach(root=>{
+          const id=root.dataset.select;
+          const select=$(id);
+          if(!select) return;
+          const trigger=document.createElement("button");
+          trigger.type="button"; trigger.className="game-select-trigger"; trigger.setAttribute("role","combobox");
+          trigger.setAttribute("aria-haspopup","listbox"); trigger.setAttribute("aria-label",select.id==="startNode"?"Starting region":select.id==="themePicker"?"Color theme":"Difficulty");
+          const menu=document.createElement("div"); menu.className="game-select-menu"; menu.id=`${id}Options`; menu.setAttribute("role","listbox");
+          trigger.setAttribute("aria-controls",menu.id);
+          for(const option of select.options) {
+            const button=document.createElement("button");
+            button.type="button"; button.className="game-select-option"; button.setAttribute("role","option");
+            button.dataset.value=option.value; button.textContent=option.textContent;
+            button.addEventListener("click",()=>{
+              select.value=option.value;
+              select.dispatchEvent(new Event("change",{bubbles:true}));
+              root.classList.remove("open");
+              syncGameSelect(id);
+              trigger.focus();
+            });
+            menu.appendChild(button);
+          }
+          trigger.addEventListener("click",()=>{
+            const open=!root.classList.contains("open");
+            document.querySelectorAll(".game-select.open").forEach(item=>item.classList.remove("open"));
+            root.classList.toggle("open",open);
+            syncGameSelect(id);
+          });
+          trigger.addEventListener("keydown",event=>{
+            if(event.key==="ArrowDown") {
+              event.preventDefault();
+              root.classList.add("open"); syncGameSelect(id);
+              menu.querySelector(".game-select-option")?.focus();
+            }
+          });
+          menu.addEventListener("keydown",event=>{
+            const options=[...menu.querySelectorAll(".game-select-option")];
+            const index=options.indexOf(document.activeElement);
+            if(event.key==="Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              root.classList.remove("open"); syncGameSelect(id); trigger.focus();
+            } else if(event.key==="ArrowDown"||event.key==="ArrowUp") {
+              event.preventDefault();
+              const direction=event.key==="ArrowDown"?1:-1;
+              options[(index+direction+options.length)%options.length]?.focus();
+            } else if(event.key==="Home"||event.key==="End") {
+              event.preventDefault();
+              options[event.key==="Home"?0:options.length-1]?.focus();
+            }
+          });
+          root.append(trigger,menu);
+          syncGameSelect(id);
+        });
+        document.addEventListener("click",event=>{
+          if(!event.target.closest(".game-select")) closeGameSelects();
+        });
+      }
+
+      function closeGameSelects() {
+        document.querySelectorAll(".game-select.open").forEach(root=>{
+          root.classList.remove("open");
+          syncGameSelect(root.dataset.select);
+        });
+      }
+
+      function log(message, type = "normal") {
+        const time = `D${String(state.day).padStart(2,"0")}`;
+        state.events.unshift({time, message, type});
+        state.events = state.events.slice(0, 30);
+        renderLog();
+      }
+
+      function showToast(message) {
+        const el = $("toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function showHeadline(entry, day = state?.day || 1) {
+        const headline=$("headline");
+        const timestamp=`DAY ${String(day).padStart(2,"0")} · ${entry.type==="medical"?"HEALTH":"WORLD"}`;
+        const changed=headline.textContent!==entry.text||headline.classList.contains("medical")!==(entry.type==="medical");
+        headline.textContent=entry.text;
+        headline.classList.toggle("medical",entry.type==="medical");
+        $("headlineTime").textContent=timestamp;
+        if(changed) {
+          headline.style.animation="none";
+          void headline.offsetWidth;
+          headline.style.animation="";
+        }
+      }
+
+      function publishHeadline(text, type = "world") {
+        state.headline={text,type,day:state.day};
+        showHeadline(state.headline);
+      }
+
+      function rotateHeadline() {
+        if(!state||state.ended) return;
+        const previous=state.headlineIndex||0;
+        state.headlineIndex=(previous+1+Math.floor(Math.random()*(newsDeck.length-1)))%newsDeck.length;
+        const entry=newsDeck[state.headlineIndex];
+        state.headline={...entry,day:state.day};
+        showHeadline(state.headline);
+        persist();
+      }
+
+      function renderMap() {
+        routesRoot.replaceChildren();
+        nodesRoot.replaceChildren();
+        blobsRoot.replaceChildren();
+        for(const n of state.nodes) {
+          if(!state.reached.includes(n.id)) continue;
+          const blob=document.createElementNS("http://www.w3.org/2000/svg","circle");
+          blob.setAttribute("cx",n.x); blob.setAttribute("cy",n.y);
+          blob.setAttribute("r",String(22+Math.min(32,n.sync*.4)));
+          blob.setAttribute("opacity",String(.28+Math.min(.36,n.sync/180)));
+          blobsRoot.appendChild(blob);
+        }
+        const nodeMap = new Map(state.nodes.map(n => [n.id,n]));
+        const drawn = new Set();
+        for (const n of state.nodes) {
+          for (const id of n.neighbors) {
+            const other = nodeMap.get(id);
+            if (!other) continue;
+            const key = [n.id,id].sort().join(":");
+            if (drawn.has(key)) continue;
+            drawn.add(key);
+            const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+            line.setAttribute("x1",n.x); line.setAttribute("y1",n.y);
+            line.setAttribute("x2",other.x); line.setAttribute("y2",other.y);
+            line.setAttribute("class",`route${state.reached.includes(n.id)&&state.reached.includes(id) ? " active" : ""}`);
+            routesRoot.appendChild(line);
+          }
+        }
+        for (const n of state.nodes) {
+          const group = document.createElementNS("http://www.w3.org/2000/svg","g");
+          group.setAttribute("class",`node${state.reached.includes(n.id) ? " reached" : ""}${selectedId===n.id ? " selected" : ""}`);
+          group.setAttribute("transform",`translate(${n.x} ${n.y})`);
+          group.setAttribute("tabindex","0");
+          group.setAttribute("role","button");
+          group.setAttribute("aria-label",`${n.name}, ${n.sync ? `${n.sync}% affected` : "no cases"}`);
+          group.dataset.id = n.id;
+          const title = document.createElementNS("http://www.w3.org/2000/svg","title");
+          title.textContent = `${n.name} · ${n.sync}% sync`;
+          const pulse = document.createElementNS("http://www.w3.org/2000/svg","circle");
+          pulse.setAttribute("class","pulse"); pulse.setAttribute("r","13");
+          const base = document.createElementNS("http://www.w3.org/2000/svg","circle");
+          base.setAttribute("class","base"); base.setAttribute("r","5");
+          const label = document.createElementNS("http://www.w3.org/2000/svg","text");
+          label.setAttribute("x",String(n.lx??8)); label.setAttribute("y",String(n.ly??3));
+          if(n.anchor) label.setAttribute("text-anchor",n.anchor);
+          label.textContent = n.name;
+          group.append(title,pulse,base,label);
+          group.addEventListener("click",() => selectNode(n.id));
+          group.addEventListener("keydown",e => { if(e.key==="Enter"||e.key===" "){e.preventDefault();selectNode(n.id);} });
+          nodesRoot.appendChild(group);
+        }
+      }
+
+      function selectNode(id) {
+        selectedId = id;
+        const n = state.nodes.find(x => x.id===id);
+        if (!n) return;
+        $("regionName").textContent = n.name;
+        $("regionDesc").textContent = n.desc;
+        $("regionSync").textContent = n.sync ? `${n.sync}% AFFECTED` : "NO CASES";
+        $("regionDetail").textContent = n.sync
+          ? `About ${n.sync}% affected · ${n.neighbors.length} connected regions`
+          : `Population ${n.population}/100 · ${n.neighbors.length} routes in`;
+        renderMap();
+      }
+
+      function renderShop() {
+        $("shopList").replaceChildren();
+        for (const item of upgrades.slice(0,4)) {
+          const rank=state.levels[item.id]||0;
+          const row=document.createElement("div"); row.className="shop-item";
+          const icon=document.createElement("div"); icon.className="shop-icon"; icon.textContent=item.icon;
+          const info=document.createElement("div");
+          const name=document.createElement("div"); name.className="shop-name"; name.textContent=`${item.name} · ${rank}/${item.max}`;
+          const desc=document.createElement("div"); desc.className="shop-desc"; desc.textContent=item.desc;
+          info.append(name,desc);
+          const buy=document.createElement("button"); buy.className="btn shop-buy";
+          buy.disabled=rank>=item.max||state.points<upgradeCost(item,rank)||Boolean(state.ended);
+          buy.textContent=rank>=item.max?"MAX":`${upgradeCost(item,rank)} DNA`;
+          buy.addEventListener("click",()=>purchase(item.id));
+          row.append(icon,info,buy); $("shopList").appendChild(row);
+        }
+        $("dnaWallet").textContent=`${state.points} DNA`;
+        const tabs=$("upgradeTabs"); tabs.replaceChildren();
+        for(const category of upgradeCategories) {
+          const button=document.createElement("button"); button.type="button"; button.className=`upgrade-tab${upgradeCategory===category.id?" active":""}`;
+          button.textContent=category.label; button.setAttribute("aria-pressed",String(upgradeCategory===category.id));
+          button.addEventListener("click",()=>{upgradeCategory=category.id;renderUpgradeLab();});
+          tabs.appendChild(button);
+        }
+        renderUpgradeLab();
+      }
+
+      function upgradeCost(item,rank) {
+        return Math.round(item.cost*(1+rank*.65));
+      }
+
+      function renderUpgradeLab() {
+        const grid=$("upgradeGrid");
+        if(!grid) return;
+        grid.replaceChildren();
+        const items=upgrades.filter(item=>upgradeCategory==="all"
+          ||(upgradeCategory==="trees"?Boolean(item.branch):item.category===upgradeCategory));
+        for(const item of items) {
+          const rank=state.levels[item.id]||0;
+          const requirement=item.requires&&((state.levels[item.requires.id]||0)<item.requires.rank);
+          const card=document.createElement("article"); card.className=`upgrade-card${requirement?" locked":""}`;
+          const icon=document.createElement("div"); icon.className="upgrade-card-icon"; icon.textContent=item.icon;
+          const info=document.createElement("div");
+          const title=document.createElement("h3"); title.textContent=item.name;
+          const description=document.createElement("p"); description.textContent=item.desc;
+          const level=document.createElement("div"); level.className="upgrade-level"; level.textContent=`RANK ${rank}/${item.max} · ${item.effect}`;
+          info.append(title,description);
+          if(item.branch) {
+            const branch=document.createElement("div"); branch.className="upgrade-branch"; branch.textContent=item.branch;
+            info.appendChild(branch);
+          }
+          info.appendChild(level);
+          const buy=document.createElement("button"); buy.type="button"; buy.className="btn shop-buy";
+          buy.disabled=rank>=item.max||state.points<upgradeCost(item,rank)||Boolean(state.ended)||Boolean(requirement);
+          buy.textContent=rank>=item.max?"MAX":requirement?`NEEDS ${upgrades.find(upgrade=>upgrade.id===item.requires.id)?.name||"TRAIT"} ${item.requires.rank}`:`${upgradeCost(item,rank)} DNA`;
+          buy.addEventListener("click",()=>purchase(item.id));
+          card.append(icon,info,buy); grid.appendChild(card);
+        }
+      }
+
+      function renderLog() {
+        const root=$("eventLog"); root.replaceChildren();
+        if (!state.events.length) {
+          const empty=document.createElement("div"); empty.className="event";
+          empty.innerHTML='<span class="event-time">NEWS</span><i class="event-mark"></i><span class="event-text">Start a game to see outbreak updates here.</span>';
+          root.appendChild(empty); return;
+        }
+        for(const entry of state.events) {
+          const row=document.createElement("div"); row.className="event";
+          const time=document.createElement("span"); time.className="event-time"; time.textContent=entry.time;
+          const mark=document.createElement("i"); mark.className=`event-mark${entry.type==="warn"?" warn":entry.type==="alert"?" alert":""}`;
+          const text=document.createElement("span"); text.className="event-text"; text.textContent=entry.message;
+          row.append(time,mark,text); root.appendChild(row);
+        }
+      }
+
+      function render() {
+        if (!state) return;
+        setTheme(state.theme);
+        $("difficultyPicker").value=state.difficulty||"normal";
+        syncGameSelect("difficultyPicker");
+        syncGameSelect("startNode");
+        updateFatalities();
+        document.title=`${state.name.toUpperCase()} // PANDEMIC`;
+        setAnimatedMetric("reachValue",Math.round(state.reached.length/state.nodes.length*100),value=>`${Math.round(value)}%`);
+        $("reachNote").textContent=`${state.reached.length} of ${state.nodes.length} regions affected`;
+        setAnimatedMetric("pointsValue",state.points,value=>formatCount(value));
+        setAnimatedMetric("caseValue",state.cases||0,value=>formatCount(value,true));
+        setAnimatedMetric("deathValue",state.deaths||0,value=>formatCount(value,true));
+        setAnimatedMetric("responseValue",state.response,value=>`${Math.round(value)}%`);
+        setAnimatedMetric("attentionValue",state.attention,value=>`${Math.round(value)}%`);
+        setAnimatedMetric("cycleValue",state.day,value=>String(Math.round(value)).padStart(2,"0"));
+        $("cycleNote").textContent=`Day ${state.day} · ${state.reached.length>4?"Outbreak spreading":"First cases"}`;
+        $("shopPoints").textContent=`${state.points} DNA`;
+        const reach=Math.round(state.reached.length/state.nodes.length*100);
+        setAnimatedMetric("syncProgressText",reach,value=>`${Math.round(value)}%`);
+        $("syncBar").style.width=`${reach}%`;
+        setAnimatedMetric("responseProgressText",state.response,value=>`${Math.round(value)}%`);
+        $("responseBar").style.width=`${Math.min(100,state.response)}%`;
+        $("runLabel").textContent=state.ended ? "Run over" : state.running ? "Outbreak active" : "Paused";
+        $("liveDot").style.background=state.running?"var(--accent)":"#62737a";
+        $("liveDot").style.boxShadow=state.running?"0 0 10px var(--accent)":"none";
+        $("pauseBtn").textContent=state.running?"Ⅱ":"▶";
+        $("pauseBtn").setAttribute("aria-label",state.running?"Pause outbreak":"Start outbreak");
+        $("researchFocus").textContent=state.response<25?"LOW":state.response<60?"RISING":"HIGH";
+        $("stability").textContent=state.response<35?"CALM":state.response<75?"WORRIED":"PANICKED";
+        $("operationName").textContent=state.response<25?"WATCHFUL EYES":state.response<60?"RAPID RESPONSE":"CURE ROLLOUT";
+        $("difficultyLabel").textContent=(DIFFICULTIES[state.difficulty]||DIFFICULTIES.normal).label.toUpperCase();
+        const left=state.nodes.length-state.reached.length;
+        $("estimate").textContent=left===0?"NONE":String(left);
+        renderMap(); renderShop(); renderLog();
+        showHeadline(state.headline||newsDeck[0],state.headline?.day||state.day);
+        if (selectedId) selectNode(selectedId);
+      }
+
+      function formatCount(value,compact=false) {
+        return new Intl.NumberFormat("en",compact&&value>=1_000_000
+          ?{notation:"compact",maximumFractionDigits:1}
+          :{maximumFractionDigits:0}).format(value||0);
+      }
+
+      function setAnimatedMetric(id,target,format) {
+        const element=$(id);
+        const goal=Number.isFinite(target)?target:0;
+        const from=counterValues.has(id)?counterValues.get(id):0;
+        const previous=counterAnimations.get(id);
+        if(previous) cancelAnimationFrame(previous);
+        if(from===goal||state?.ended||matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          const previous=counterAnimations.get(id);
+          if(previous) cancelAnimationFrame(previous);
+          counterValues.set(id,goal);
+          element.textContent=format(goal);
+          counterAnimations.delete(id);
+          return;
+        }
+        const started=performance.now();
+        const duration=Math.min(1100,Math.max(450,Math.log10(Math.abs(goal-from)+1)*230));
+        const animate=now=>{
+          const progress=Math.min(1,(now-started)/duration);
+          const eased=1-Math.pow(1-progress,3);
+          const current=from+(goal-from)*eased;
+          counterValues.set(id,current);
+          element.textContent=format(current);
+          if(progress<1) counterAnimations.set(id,requestAnimationFrame(animate));
+          else {
+            counterValues.set(id,goal);
+            element.textContent=format(goal);
+            counterAnimations.delete(id);
+          }
+        };
+        counterAnimations.set(id,requestAnimationFrame(animate));
+      }
+
+      function updateFatalities() {
+        const populationWeight=state.nodes.reduce((total,node)=>total+node.population,0);
+        const infectedPopulation=state.nodes.reduce((total,node)=>
+          total+8_100_000_000*(node.population/populationWeight)*(node.sync/100),0);
+        state.cases=Math.max(state.cases||0,Math.floor(infectedPopulation));
+        const levels=state.levels||{};
+        const severity=Math.min(.003,
+          .00006+(levels.complications||0)*.000035+(levels.hemorrhagic||0)*.00016
+          +(levels.crisiswave||0)*.00022+(levels.neuralfog||0)*.00007+(levels.cascade||0)*.00018
+        );
+        state.deaths=Math.max(state.deaths||0,Math.floor(infectedPopulation*severity));
+      }
+
+      function purchase(id) {
+        const item=upgrades.find(x=>x.id===id);
+        const rank=item?(state.levels[item.id]||0):0;
+        const cost=item?upgradeCost(item,rank):Infinity;
+        if (!item || rank>=item.max || state.points<cost || state.ended
+            ||(item.requires&&(state.levels[item.requires.id]||0)<item.requires.rank)) return;
+        state.points-=cost; state.spent=(state.spent||0)+cost;
+        state.levels[item.id]=rank+1;
+        if(!state.owned.includes(id)) state.owned.push(id);
+        switch(item.prop) {
+          case "propagation": state.propagation+=item.amount; break;
+          case "airborne": break;
+          case "drift": state.propagation+=item.amount; state.attention=Math.min(100,state.attention+2); break;
+          case "symptom": state.propagation+=item.amount; state.attention=Math.min(100,state.attention+3); break;
+          case "complication": state.propagation+=item.amount; state.attention=Math.min(100,state.attention+8); break;
+          case "malaise": state.propagation+=item.amount; state.attention=Math.min(100,state.attention+3); break;
+          case "severity": state.attention=Math.min(100,state.attention+8); break;
+          case "crisis": state.attention=Math.min(100,state.attention+12); break;
+          case "neural": state.attention=Math.min(100,state.attention+6); break;
+          case "attention": state.attention=Math.min(100,state.attention+item.amount); break;
+          case "stealth": state.stealth=Math.min(.55,state.stealth+item.amount); break;
+          case "response": state.response=Math.max(0,state.response-item.amount); break;
+          case "income": state.income+=item.amount; break;
+          case "points": state.points+=item.amount; break;
+        }
+        log(`${item.name} upgraded to rank ${rank+1}.`);
+        render(); persist(); showToast(`${item.name} added`);
+      }
+
+      function tick() {
+        if (!state.running || state.ended) return;
+        state.day++;
+        state.points+=state.income;
+        if(state.day%3===0) state.points+=1;
+        const reached=state.nodes.filter(n=>state.reached.includes(n.id));
+        const candidates=new Map();
+        for(const source of reached) {
+          for(const id of source.neighbors) {
+            if(state.reached.includes(id)) continue;
+            const target=state.nodes.find(n=>n.id===id);
+            if(target) candidates.set(id,target);
+          }
+        }
+        const attempts=[];
+        const difficulty=DIFFICULTIES[state.difficulty]||DIFFICULTIES.normal;
+        const airborneBonus=1+Math.min(.6,(state.levels.aerosol||0)*.08+(state.levels.aircurrents||0)*.12+(state.levels.skybridge||0)*.16);
+        const chance=Math.min(.82,state.propagation*difficulty.spread*airborneBonus*(1-state.response/155)*(1+state.attention/250));
+        for(const target of candidates.values()) {
+          const localChance=chance*(.55+target.population/180);
+          if(Math.random()<localChance) attempts.push(target);
+        }
+        if(attempts.length===0 && candidates.size && Math.random()<chance*.5) {
+          attempts.push([...candidates.values()][Math.floor(Math.random()*candidates.size)]);
+        }
+        if(candidates.size&&state.response>=90) {
+          const target=[...candidates.values()].sort((a,b)=>
+            b.neighbors.filter(id=>state.reached.includes(id)).length-a.neighbors.filter(id=>state.reached.includes(id)).length
+          )[0];
+          if(target&&!attempts.includes(target)) attempts.push(target);
+        }
+        if(attempts.length) {
+          const target=attempts[Math.floor(Math.random()*attempts.length)];
+          target.sync=8+Math.floor(Math.random()*10);
+          state.reached.push(target.id);
+          state.attention=Math.min(100,state.attention+Math.max(1,Math.round((1-state.stealth)*2)));
+          log(`Cases have appeared in ${target.name}.`,state.attention>48?"warn":"normal");
+        } else {
+          const existing=state.nodes.filter(n=>state.reached.includes(n.id));
+          if(existing.length) {
+            const n=existing[Math.floor(Math.random()*existing.length)];
+            n.sync=Math.min(100,n.sync+3+Math.floor(Math.random()*5));
+            if(state.day%3===0) log(`Cases are rising in ${n.name}.`);
+          }
+        }
+        state.response=Math.min(100,state.response+Math.max(.35,(state.attention/100)*(1-state.stealth)*1.4*difficulty.response));
+        for(const n of state.nodes) if(state.reached.includes(n.id)) n.sync=Math.min(100,n.sync+1);
+        updateFatalities();
+        if(state.day%5===0) log(`Day ${state.day}: ${state.points} DNA points ready to spend.`);
+        const milestones=[
+          [25,"Research teams open a coordinated international study.","medical"],
+          [55,"Labs report a promising lead; clinical work is scaling up.","medical"],
+          [85,"A strong treatment candidate enters global trials.","medical"]
+        ];
+        for(const [threshold,text,type] of milestones) {
+          if(state.response>=threshold&&!state.newsMilestones.includes(threshold)) {
+            state.newsMilestones.push(threshold);
+            publishHeadline(text,type);
+            log(text,"warn");
+          }
+        }
+        if(state.reached.length===state.nodes.length) finish(state.response>=100?"cured":"synchronized");
+        else if(state.response>=100) state.response=99;
+        render(); persist();
+      }
+
+      function showEndScreen(result) {
+        $("endTitle").textContent=result==="synchronized"?"THE OUTBREAK WENT GLOBAL":"THE CURE ARRIVED";
+        $("endCopy").textContent=result==="synchronized"
+          ? `${state.name} reached every region in ${state.day} days. Health teams are still working to contain it.`
+          : `The cure was ready on day ${state.day}. The outbreak reached ${state.reached.length} of ${state.nodes.length} regions.`;
+        $("endEmblem").textContent=result==="cured"?"✚":"✳";
+        $("endDay").textContent=String(state.day);
+        $("endRegions").textContent=`${state.reached.length}/${state.nodes.length}`;
+        $("endSpent").textContent=String(state.spent||0);
+        $("endCases").textContent=formatCount(state.cases||0);
+        $("endDeaths").textContent=formatCount(state.deaths||0);
+        $("endOverlay").classList.toggle("cure",result==="cured");
+        $("endOverlay").classList.add("show");
+      }
+
+      function finish(result) {
+        state.running=false; state.ended=result;
+        clearInterval(timer); timer=null;
+        showEndScreen(result);
+        publishHeadline(result==="synchronized"
+          ? "Every mapped region reports cases; the response shifts to containment."
+          : "CURE FOUND: the fictional outbreak is met with a worldwide treatment rollout.",
+          "medical");
+        log(result==="synchronized"?"The outbreak has reached every region.":"A cure has been rolled out worldwide.",result==="synchronized"?"normal":"alert");
+      }
+
+      function persist() {
+        try { localStorage.setItem(SAVE_KEY,JSON.stringify(state)); }
+        catch { showToast("Could not save in this browser session"); }
+      }
+
+      function loadSaved() {
+        try {
+          const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||localStorage.getItem(LEGACY_SAVE_KEY)||"null");
+          if(!saved||!Array.isArray(saved.nodes)||!Array.isArray(saved.reached)) return false;
+          if(!saved.theme) {
+            const oldHue=(saved.hue||"").toLowerCase();
+            saved.theme=["#ffaa00","#ff9a42","#ffaa00"].includes(oldHue)?"ember"
+              :["#b86bff","#8b5cf6","#a855f7"].includes(oldHue)?"amethyst"
+              :["#ff4f6d","#ff6688"].includes(oldHue)?"crimson":"arctic";
+          }
+          if(saved.name==="Afterlight") saved.name="Red Fever";
+          delete saved.hue;
+          state={...freshState(),...saved,running:false};
+          if(!THEMES.has(state.theme)) state.theme="ember";
+          if(!DIFFICULTIES[state.difficulty]) state.difficulty="normal";
+          if(!Array.isArray(state.newsMilestones)) state.newsMilestones=[];
+          if(!state.levels||typeof state.levels!=="object") {
+            state.levels={};
+            for(const id of Array.isArray(state.owned)?state.owned:[]) state.levels[id]=1;
+          }
+          if(!Number.isFinite(state.spent)) {
+            const legacyCosts={resonance:8,drift:10,quiet:12,mirror:14,glyph:16,decoy:18,chorus:22,archive:25};
+            state.spent=(Array.isArray(state.owned)?state.owned:[]).reduce((total,id)=>total+(legacyCosts[id]||0),0);
+          }
+          if(!Number.isInteger(state.headlineIndex)) state.headlineIndex=0;
+          state.headlineIndex=((state.headlineIndex%newsDeck.length)+newsDeck.length)%newsDeck.length;
+          if(!state.headline||typeof state.headline.text!=="string")
+            state.headline={...newsDeck[state.headlineIndex],day:state.day};
+          for(const base of initialNodes) {
+            const node=state.nodes.find(n=>n.id===base.id);
+            if(node) Object.assign(node,base,{sync:Number(node.sync)||0});
+            else state.nodes.push({...base,sync:0});
+          }
+          const recoverFinalSpread=state.ended==="cured"&&state.reached.length<state.nodes.length;
+          if(recoverFinalSpread) {
+            state.ended="";
+            state.response=99;
+          }
+          if(!state.ended) state.ended="";
+          selectedId=state.reached[0]||state.nodes[0].id;
+          $("setupModal").style.display="none";
+          if(state.ended) showEndScreen(state.ended);
+          if(recoverFinalSpread) {
+            log("Resuming the final spread phase from an older save.");
+            persist();
+          }
+          log("Your saved game is back. Paused for now.");
+          render();
+          return true;
+        } catch { return false; }
+      }
+
+      function openNewRun() {
+        clearInterval(timer); timer=null;
+        $("endOverlay").classList.remove("show","cure");
+        $("upgradeModal").classList.remove("show");
+        $("setupModal").style.display="grid";
+        $("setupTitle").textContent="START A NEW OUTBREAK";
+        $("setupCopy").textContent="Pick a name, starting region, theme and difficulty. The simulation now runs at a more deliberate pace.";
+        $("startBtn").textContent="Start outbreak →";
+        $("originField").hidden=false;
+        $("startNode").disabled=false;
+        $("echoName").value="Red Fever";
+        $("startNode").value="bay";
+        $("themePicker").value="ember";
+        $("difficultyPicker").value="normal";
+        $("startNode").value="bay";
+        ["startNode","themePicker","difficultyPicker"].forEach(syncGameSelect);
+        setupMode="new";
+      }
+
+      function begin() {
+        const origin=$("startNode").value||"bay";
+        const name=$("echoName").value;
+        const theme=$("themePicker").value;
+        const difficulty=$("difficultyPicker").value;
+        state=freshState(origin,name,theme,difficulty);
+        selectedId=origin;
+        $("setupModal").style.display="none";
+        log(`${state.name} started in ${state.nodes.find(n=>n.id===origin).name}.`);
+        render(); persist(); showToast("New game started");
+      }
+
+      let setupMode = "new";
+      function submitSetup() {
+        if(setupMode==="new") {
+          begin();
+          return;
+        }
+        state.name=$("echoName").value.trim().slice(0,24)||"Red Fever";
+        state.theme=$("themePicker").value;
+        state.difficulty=DIFFICULTIES[$("difficultyPicker").value]?$("difficultyPicker").value:"normal";
+        $("setupModal").style.display="none";
+        $("startNode").disabled=false;
+        $("originField").hidden=false;
+        syncGameSelect("startNode");
+        render(); persist(); showToast("Changes saved");
+      }
+
+      function toggleRun() {
+        if(!state||state.ended) return;
+        state.running=!state.running;
+        if(state.running) {
+          clearInterval(timer);
+          timer=setInterval(tick,Math.max(550,2200/speed));
+        } else { clearInterval(timer); timer=null; }
+        render(); persist();
+      }
+
+      function init() {
+        for(const n of initialNodes) {
+          const option=document.createElement("option"); option.value=n.id; option.textContent=n.name;
+          $("startNode").appendChild(option);
+        }
+        $("difficultyPicker").value="normal";
+        initializeGameSelects();
+        $("themePicker").addEventListener("change",e=>setTheme(e.target.value));
+        $("nextHeadline").addEventListener("click",rotateHeadline);
+        setInterval(rotateHeadline,19000);
+        $("startBtn").addEventListener("click",submitSetup);
+        $("pauseBtn").addEventListener("click",toggleRun);
+        $("settingsBtn").addEventListener("click",()=>{
+          if(!state) return;
+          setupMode="edit";
+          $("setupTitle").textContent="CHANGE YOUR SETTINGS";
+          $("setupCopy").textContent="Rename the outbreak, switch themes, or adjust the challenge. Harder modes spread more slowly while research accelerates.";
+          $("echoName").value=state.name;
+          $("themePicker").value=state.theme;
+          $("difficultyPicker").value=state.difficulty||"normal";
+          $("startNode").value=state.reached[0]||"bay";
+          $("startNode").disabled=true;
+          $("originField").hidden=true;
+          ["startNode","themePicker","difficultyPicker"].forEach(syncGameSelect);
+          $("startBtn").textContent="Save changes";
+          $("setupModal").style.display="grid";
+        });
+        $("saveBtn").addEventListener("click",()=>{persist();showToast("Run saved on this device");});
+        $("resetBtn").addEventListener("click",openNewRun);
+        $("endNewBtn").addEventListener("click",()=>{$("endOverlay").classList.remove("show");openNewRun();});
+        $("openUpgradesBtn").addEventListener("click",()=>{$("upgradeModal").classList.add("show");renderUpgradeLab();});
+        $("closeUpgradesBtn").addEventListener("click",()=>$("upgradeModal").classList.remove("show"));
+        $("upgradeModal").addEventListener("click",e=>{if(e.target===$("upgradeModal")) $("upgradeModal").classList.remove("show");});
+        document.addEventListener("keydown",e=>{
+          if(e.key==="Escape") {
+            if(document.querySelector(".game-select.open")) closeGameSelects();
+            else {$("upgradeModal").classList.remove("show");$("setupModal").style.display="none";}
+          }
+        });
+        const updateZoom=()=>{
+          const width=960/mapZoom,height=400/mapZoom;
+          mapSvg.setAttribute("viewBox",`${(960-width)/2} ${(400-height)/2} ${width} ${height}`);
+          $("zoomResetBtn").textContent=`${Math.round(mapZoom*100)}%`;
+          $("zoomOutBtn").disabled=mapZoom<=.8;
+          $("zoomInBtn").disabled=mapZoom>=2.4;
+        };
+        $("zoomOutBtn").addEventListener("click",()=>{mapZoom=Math.max(.8,mapZoom-.2);updateZoom();});
+        $("zoomInBtn").addEventListener("click",()=>{mapZoom=Math.min(2.4,mapZoom+.2);updateZoom();});
+        $("zoomResetBtn").addEventListener("click",()=>{mapZoom=1;updateZoom();});
+        updateZoom();
+        $("clearLogBtn").addEventListener("click",()=>{state.events=[];renderLog();persist();});
+        document.querySelectorAll(".speed").forEach(button=>button.addEventListener("click",()=>{
+          speed=Number(button.dataset.speed);
+          document.querySelectorAll(".speed").forEach(b=>b.classList.toggle("active",b===button));
+          if(state.running){clearInterval(timer);timer=setInterval(tick,Math.max(550,2200/speed));}
+        }));
+        if(!loadSaved()) {
+          state=freshState("bay","Red Fever","ember");
+          render();
+        }
+      }
+      init();
+    })();
+  </script>
+</body>
+</html>
